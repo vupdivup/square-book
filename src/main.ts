@@ -121,6 +121,32 @@ function renderFilters(): void {
       return checkBox(f, "filter", `data-filter="${i}" ${locked}`);
     })
     .join("");
+  fitFilters();
+}
+
+/** Puts the filters two by two when one line can't hold them. Measured with every count
+    showing, the widest the row gets, so tapping a filter never changes the layout. */
+function fitFilters(): void {
+  const { filters } = modeById(settings.mode);
+  const buttons = [...els.filters.querySelectorAll<HTMLElement>("[data-filter]")];
+  const counts = buttons.flatMap((button) => {
+    const total = filters[Number(button.dataset.filter)].options.length;
+    if (total < 2 || button.querySelector(".part")) return [];
+    const part = document.createElement("span");
+    part.className = "part";
+    part.textContent = `${total}/${total}`;
+    button.append(part);
+    return [part];
+  });
+  els.filters.classList.remove("stacked");
+  // Centered filters overflow on both sides, so measure the buttons, not their box.
+  const footer = els.filters.closest(".controls")!.getBoundingClientRect();
+  const overflows = buttons.some((button) => {
+    const { left, right } = button.getBoundingClientRect();
+    return left < footer.left - 0.5 || right > footer.right + 0.5;
+  });
+  for (const part of counts) part.remove();
+  els.filters.classList.toggle("stacked", overflows);
 }
 
 function chipList(chips: Chip[], className: string): string {
@@ -136,8 +162,9 @@ function chipList(chips: Chip[], className: string): string {
 
 function tile(p: Prompt): string {
   // --chars lets the title scale to fit its tile (see .tile .title in CSS).
+  const longestLine = Math.max(...p.title.split("\n").map((line) => line.length));
   return `
-    <article class="tile" style="--chars:${Math.max(p.title.length, 5)}">
+    <article class="tile" style="--chars:${Math.max(longestLine, 5)}">
       <p class="title">${esc(p.title)}</p>
       ${p.subtitle ? `<p class="subtitle">${esc(p.subtitle)}</p>` : ""}
       ${p.sequence ? chipList(p.sequence, "chips sequence") : ""}
@@ -181,11 +208,15 @@ window.addEventListener("resize", () => {
   fitPending = true;
   requestAnimationFrame(() => {
     fitPending = false;
+    fitFilters(); // first: it changes the height left for the row
     fitRow();
   });
 });
-// Titles are measured in the hand font: check again once it has loaded.
-void document.fonts.ready.then(fitRow);
+// Text is measured in the web fonts: check again once they have loaded.
+void document.fonts.ready.then(() => {
+  fitFilters();
+  fitRow();
+});
 
 // ---- Filter sheet ----
 
@@ -201,7 +232,7 @@ const sheetFilters = (): Filter[] => [...modeById(settings.mode).filters, KEYS_F
 const longestLabel = (filters: Filter[]) => Math.max(...filters.flatMap((f) => f.options.map((o) => o.label.length)));
 
 /** A filter as a heading, over a check box for each of its options if it has several. */
-function filterGroup(f: Filter, i: number, note = ""): string {
+function filterGroup(f: Filter, i: number): string {
   const chars = longestLabel([f]);
   const options = f.options.length === 1 ? "" : `
     <div class="options" style="--chars:${chars}">${f.options
@@ -209,7 +240,7 @@ function filterGroup(f: Filter, i: number, note = ""): string {
       .join("")}</div>`;
   return `
     <div class="group ${f.setting}" role="group" aria-label="${esc(f.label)}">
-      <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}${note}</div>${options}
+      <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}${f.note ? `<span class="note">${esc(f.note)}</span>` : ""}</div>${options}
     </div>`;
 }
 
@@ -228,7 +259,7 @@ function renderSheet(): void {
   els.sheetBody.innerHTML = `
     ${own && `<section style="--section-chars:${longestLabel(mode.filters)}">${own}</section>`}
     <section>
-      ${filterGroup(KEYS_FILTER, last, `<span class="note">In every mode</span>`)}
+      ${filterGroup(KEYS_FILTER, last)}
       <div class="spelling" role="group" aria-labelledby="spelling-label">
         <span id="spelling-label">Spell F♯/G♭ as</span>
         <div class="segmented">${SPELLINGS.map(
