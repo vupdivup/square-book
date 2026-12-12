@@ -131,7 +131,8 @@ button {
 /* Typed labels: capitals, lightly spaced, like an index card. */
 .kind,
 .per-row-label,
-#settings-body h3 {
+.pool-size,
+.note {
   font-family: var(--font-type);
   font-size: 13px;
   font-weight: 400;
@@ -188,11 +189,6 @@ button {
   transform: rotate(-1.2deg);
 }
 
-.actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
 /* Outline button: typed bold in a ruled box. */
 .ghost {
   min-height: 40px;
@@ -221,20 +217,20 @@ button {
   background: var(--surface-2);
 }
 
-/* Icon-only outline button (Settings): a full touch target, no text. */
-.ghost.icon-button {
+/* Opens the filter sheet: an icon alone, a full touch target, with a word only when
+   the mode has no filters beside it. */
+.ghost.sheet-button {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--space-12);
+  gap: var(--space-2);
+  min-width: var(--space-12);
   min-height: var(--space-12);
-  padding: 0;
 }
 
-.ghost.small {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  font-size: 14px;
+.ghost.sheet-button:not(:has(span)) {
+  padding: 0;
 }
 
 .primary {
@@ -647,7 +643,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  padding: 0 72px;
+  padding: 0 40px;
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -754,10 +750,6 @@ button {
   gap: var(--space-3);
 }
 
-.filter-bar[hidden] {
-  display: none;
-}
-
 .filters {
   display: inline-flex;
   min-width: 0;
@@ -765,7 +757,7 @@ button {
 
 /* A Phosphor box before each word: ticked when on, a dash when mixed, empty when off.
    No underline or bold, so several on at once stay quieter than Per row. */
-.filters .filter {
+.filter {
   flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
@@ -780,8 +772,8 @@ button {
   white-space: nowrap;
 }
 
-.filters .filter[aria-pressed="true"],
-.filters .filter[aria-pressed="mixed"] {
+.filter[aria-pressed="true"],
+.filter[aria-pressed="mixed"] {
   color: var(--ink);
 }
 
@@ -808,11 +800,64 @@ button {
   cursor: default;
 }
 
-/* Narrow phones: the boxes already say "filter", so the funnel goes (its name stays for
-   screen readers), and the boxes tuck in so Chords with a count fits at 360px. */
-@media (max-width: 400px) {
-  .filter-bar > .per-row-label {
+/* One-row footer: the boxes sit closer, so Chords with a count on every filter fits. */
+@media (min-width: 961px) {
+  .filter-bar {
+    gap: var(--space-2);
+  }
+
+  .filters .filter {
+    padding: 0 6px;
+  }
+}
+
+/* Phones: the filters need the whole width, so the sheet button moves down to the end of
+   the Per row line, and the boxes tuck in. */
+@media (max-width: 480px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: none;
+    column-gap: var(--space-2);
+  }
+
+  .filter-bar {
+    display: contents;
+  }
+
+  .filters,
+  .next {
+    grid-area: auto;
+    grid-column: 1 / -1;
+  }
+
+  .filters {
+    justify-content: center;
+  }
+
+  .filters:empty {
     display: none;
+  }
+
+  .per-row {
+    grid-area: auto;
+    order: 1;
+    gap: var(--space-2);
+  }
+
+  .per-row .segmented {
+    gap: 0;
+  }
+
+  .sheet-button {
+    order: 2;
+  }
+
+  .ghost.sheet-button > span {
+    display: none;
+  }
+
+  .next {
+    order: 3;
   }
 
   .filters .filter {
@@ -823,6 +868,13 @@ button {
   .filter .icon {
     width: 18px;
     height: 18px;
+  }
+}
+
+/* Narrow phones have no room for the counts: the dash says "some", and the sheet says which. */
+@media (max-width: 400px) {
+  .filters .part {
+    display: none;
   }
 }
 
@@ -865,52 +917,103 @@ button {
   }
 }
 
-/* ---- Settings dialog ---- */
+/* ---- Filter sheet: every filter of the mode, then the keys ---- */
 
-.settings {
-  width: min(640px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+/* Portrait: a sheet from the bottom edge, with Done where Next was. */
+.filter-sheet {
+  --edge-left: max(var(--space-4), env(safe-area-inset-left));
+  --edge-right: max(var(--space-4), env(safe-area-inset-right));
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 960px;
+  max-height: 80dvh;
+  margin: 0 auto;
   padding: 0;
-  border: var(--rule-light) solid var(--control-line);
+  border: 0;
+  border-top: var(--rule-heavy) solid var(--ink);
   border-radius: var(--radius-0);
   background: var(--surface);
   color: var(--ink);
+  outline: none;
 }
 
-.settings::backdrop {
+.filter-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-sheet::backdrop {
   background: var(--backdrop);
 }
 
-.settings-head {
-  position: sticky;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-4) 20px;
-  background: var(--surface);
-  border-bottom: var(--rule-light) solid var(--rule);
-  z-index: 1;
+/* Landscape: a panel down the right edge. The sheet of music makes room, so the prompt
+   stays in view and shows each change. */
+@media (orientation: landscape) and (min-width: 640px) {
+  :root {
+    --panel: clamp(320px, 38vw, 420px);
+  }
+
+  .filter-sheet {
+    inset: 0 0 0 auto;
+    width: var(--panel);
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-top: 0;
+    border-left: var(--rule-heavy) solid var(--ink);
+  }
+
+  .filter-sheet::backdrop {
+    background: transparent;
+  }
+
+  /* The panel covers this much of the page, less the margin beside a centered .app. */
+  .app:has(~ .filter-sheet[open]) .sheet {
+    margin-right: max(0px, var(--panel) - max(0px, (100vw - 960px) / 2));
+  }
 }
 
-.settings-head h2 {
+.filter-sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--edge-right) var(--space-3) var(--edge-left);
+  border-bottom: var(--rule-light) solid var(--rule);
+}
+
+.filter-sheet-head h2 {
   margin: 0;
   font-size: 22px;
   line-height: 28px;
   font-weight: 700;
 }
 
-#settings-body {
-  padding: var(--space-1) 20px 20px;
+.pool-size {
+  margin: 0;
 }
 
-#settings-body h3 {
-  margin: 20px 0 var(--space-2);
+.filter-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2) var(--edge-right) var(--space-4) var(--edge-left);
 }
 
-/* A five-line staff between the two sections. */
-#settings-body section + section {
-  margin-top: var(--space-6);
+.filter-sheet-foot {
+  padding: var(--space-3) var(--edge-right) max(var(--space-4), env(safe-area-inset-bottom)) var(--edge-left);
+  border-top: var(--rule-light) solid var(--rule);
+}
+
+.filter-sheet-foot .primary {
+  width: 100%;
+  min-height: var(--space-12);
+}
+
+/* A five-line staff between the mode's filters and the keys. */
+.filter-sheet-body section + section {
+  margin-top: var(--space-4);
   padding-top: calc(var(--space-1) * 4 + var(--rule-light) * 5 + var(--space-2));
   background: repeating-linear-gradient(
       to bottom,
@@ -920,62 +1023,64 @@ button {
     top / 100% calc(var(--space-1) * 4 + var(--rule-light) * 5) no-repeat;
 }
 
-.group {
-  border: 0;
-  padding: 0;
-  margin: 0 0 14px;
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.group legend {
+.filter-sheet .filter {
+  justify-content: flex-start;
+  gap: var(--space-2);
   padding: 0;
-  margin-bottom: var(--space-2);
+  text-align: left;
+}
+
+.group-head .filter {
+  flex: 1;
   font-weight: 700;
 }
 
-.toggles {
+/* Options line up under their heading's word, in as many columns as the longest allows. */
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--chars) * 1ch + 36px)), 1fr));
+  column-gap: var(--space-3);
+  padding-left: 28px;
+}
+
+/* Portrait tablets have room to line the columns up across the groups too. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .options {
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--section-chars) * 1ch + 36px), 1fr));
+  }
+}
+
+/* The twelve keys keep two rows of six, with the box over the name. */
+.group.keys .options {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 0;
+  padding-left: 0;
+}
+
+.group.keys .options .filter {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 56px;
+  font-size: 14px;
+}
+
+.spelling {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+  margin-top: var(--space-2);
 }
 
-.toggle input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Option tags: ruled boxes; a chosen one is recessed and ink-ruled, at regular weight. */
-.toggle span {
-  display: inline-block;
-  min-height: 40px;
-  padding: 7px 12px;
-  border: var(--rule-light) solid var(--control-line);
-  border-radius: var(--radius-0);
-  color: var(--ink-muted);
-  cursor: pointer;
-  user-select: none;
-}
-
-.toggle input:checked + span {
-  background: var(--surface-2);
-  border-color: var(--ink);
-  color: var(--ink);
-}
-
-.toggle input:focus-visible + span {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 3px;
-}
-
-.row-actions {
-  display: flex;
-  gap: 6px;
-  margin: -6px 0 14px;
-}
-
-.pool-size {
-  margin: var(--space-1) 0 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-muted);
+.spelling .segmented button {
+  flex: 0 1 auto;
+  padding: 0 var(--space-2);
+  white-space: nowrap;
 }

@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { filterCount, filterLocked, filterState, MODES, modeById, toggleFilter } from "./modes";
+import { filterCount, filterLocked, filterState, KEYS_FILTER, MODES, modeById, toggleFilter } from "./modes";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
 
 const settings = (patch: Partial<Settings> = {}): Settings => ({ ...structuredClone(DEFAULT_SETTINGS), ...patch });
 const filter = (modeId: Settings["mode"], label: string) => modeById(modeId).filters.find((f) => f.label === label)!;
 
 describe("filters", () => {
-  it("only name values that their mode's settings panel offers", () => {
+  it("offer every option once", () => {
+    for (const f of [...MODES.flatMap((m) => m.filters), KEYS_FILTER]) expect(f.options.length).toBeGreaterThan(0);
     for (const mode of MODES) {
-      for (const f of mode.filters) {
-        const offered = mode.groups.filter((g) => g.setting === f.setting).flatMap((g) => g.options.map((o) => o.value));
-        expect(f.values.length).toBeGreaterThan(0);
-        for (const v of f.values) expect(offered).toContain(v);
+      const offered = mode.filters.flatMap((f) => f.options.map((o) => `${f.setting}:${o.value}`));
+      expect(new Set(offered).size).toBe(offered.length);
+      for (const setting of new Set(mode.filters.map((f) => f.setting))) {
+        for (const v of DEFAULT_SETTINGS[setting]) expect(offered).toContain(`${setting}:${v}`);
       }
     }
   });
@@ -46,7 +47,7 @@ describe("filters", () => {
     expect(filterLocked(triadsOnly, chords, filter("chords", "Triads"))).toBe(true);
     expect(filterLocked(triadsOnly, chords, filter("chords", "7ths"))).toBe(false); // turning on is fine
     expect(filterLocked(settings(), chords, filter("chords", "Triads"))).toBe(false);
-    // Inversions off with root position unticked in settings would empty the pool.
+    // Inversions off with root position unticked in the filter sheet would empty the pool.
     expect(filterLocked(settings({ inversions: [1, 2, 3] }), chords, filter("chords", "Inversions"))).toBe(true);
     // Already empty (no keys): nothing to protect, so filters stay free.
     expect(filterLocked(settings({ keys: [], chordQualities: ["M"] }), chords, filter("chords", "Triads"))).toBe(false);
@@ -55,6 +56,6 @@ describe("filters", () => {
   it("split progressions by key", () => {
     const major = filter("progressions", "Major");
     const minor = filter("progressions", "Minor");
-    expect([...major.values, ...minor.values].sort()).toEqual([...DEFAULT_SETTINGS.progressions].sort());
+    expect([...major.options, ...minor.options].map((o) => o.value).sort()).toEqual([...DEFAULT_SETTINGS.progressions].sort());
   });
 });

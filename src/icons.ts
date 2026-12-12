@@ -3,7 +3,6 @@
 import arrowRight from "@phosphor-icons/core/assets/light/arrow-right-light.svg?raw";
 import checkSquare from "@phosphor-icons/core/assets/light/check-square-light.svg?raw";
 import funnelSimple from "@phosphor-icons/core/assets/light/funnel-simple-light.svg?raw";
-import gearSix from "@phosphor-icons/core/assets/light/gear-six-light.svg?raw";
 import microphone from "@phosphor-icons/core/assets/light/microphone-light.svg?raw";
 import minusSquare from "@phosphor-icons/core/assets/light/minus-square-light.svg?raw";
 import musicNotes from "@phosphor-icons/core/assets/light/music-notes-light.svg?raw";
@@ -15,7 +14,7 @@ import stairs from "@phosphor-icons/core/assets/light/stairs-light.svg?raw";
 import type { ModeId } from "./settings";
 
 const SVGS = {
-  arrowRight, checkSquare, funnelSimple, gearSix, microphone, minusSquare, musicNotes, path, pianoKeys, rows, square, stairs,
+  arrowRight, checkSquare, funnelSimple, microphone, minusSquare, musicNotes, path, pianoKeys, rows, square, stairs,
 };
 
 export type IconName = keyof typeof SVGS;

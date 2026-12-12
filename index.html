@@ -17,9 +17,6 @@
     <div class="app">
       <header class="top">
         <h1 class="brand">Tone Jar</h1>
-        <div class="actions">
-          <button id="open-settings" class="ghost icon-button" type="button" aria-label="Settings" title="Settings"></button>
-        </div>
       </header>
 
       <nav id="tabs" class="tabs" aria-label="Practice mode"></nav>
@@ -32,8 +29,8 @@
       </main>
 
       <footer class="controls">
-        <div id="filter-bar" class="filter-bar" role="group" aria-labelledby="filters-label">
-          <span id="filters-label" class="per-row-label" title="Filters"><span class="visually-hidden">Filters</span></span>
+        <div id="filter-bar" class="filter-bar" role="group" aria-label="Filters">
+          <button id="open-sheet" class="ghost sheet-button" type="button" aria-haspopup="dialog" aria-label="All filters" title="All filters"></button>
           <div id="filters" class="filters"></div>
         </div>
         <div class="per-row" role="group" aria-labelledby="per-row-label">
@@ -45,13 +42,14 @@
       </footer>
     </div>
 
-    <dialog id="settings" class="settings" aria-labelledby="settings-title">
-      <form method="dialog">
-        <header class="settings-head">
-          <h2 id="settings-title">Settings</h2>
-          <button class="primary" type="submit">Done</button>
-        </header>
-        <div id="settings-body"></div>
+    <dialog id="filter-sheet" class="filter-sheet" aria-labelledby="filter-sheet-title" autofocus>
+      <header class="filter-sheet-head">
+        <h2 id="filter-sheet-title"></h2>
+        <p id="pool-size" class="pool-size" aria-live="polite"></p>
+      </header>
+      <div id="filter-sheet-body" class="filter-sheet-body"></div>
+      <form class="filter-sheet-foot" method="dialog">
+        <button class="primary" type="submit">Done</button>
       </form>
     </dialog>
 
