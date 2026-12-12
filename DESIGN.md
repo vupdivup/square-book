@@ -9,7 +9,7 @@ The full reference, with live component previews, is the Lead Sheet design syste
 1. **One figure per screen.** The prompt is hand-lettered, large, in `--ink`, inside the frame. Everything around it is small typed text, mostly in `--ink-muted`.
 2. **Paper and ink.** The colors are `--ground`, `--surface`, `--surface-2`, `--ink` and `--ink-muted`. The one accent, `--stamp`, may appear once per screen at most, as a small mark. The app doesn't use it yet.
 3. **Ruled, not filled.** Structure comes from rules: the frame, hairlines, underlines and the five-line staff. Corners are square. There are no shadows, gradients or blur.
-4. **Hand for content, typewriter for everything else.** Petaluma Script sets prompts, note chips and the brand, which is written on the cover like a fake book's title. Everything else is Courier Prime: buttons, labels, subtitles and settings.
+4. **Hand for content, typewriter for everything else.** Petaluma Script sets prompts, note chips and the brand, which is written on the cover like a fake book's title. Everything else is Courier Prime: buttons, labels, subtitles and filters.
 5. **Quiet by default.** If something isn't the prompt or the Next button, it should be smaller, muted, or both.
 
 ## Color
@@ -19,17 +19,17 @@ There are two themes, chosen by `prefers-color-scheme`. **Paper** (light) is the
 | Token | Paper | Night | Use |
 | --- | --- | --- | --- |
 | `--ground` | `#ebe3d1` | `#171612` | Page background |
-| `--surface` | `#f4eee1` | `#211f1b` | The sheet, the dialog |
-| `--surface-2` | `#e0d6c1` | `#2c2924` | Recessed: multi-item tiles, chips, selected option tags |
+| `--surface` | `#f4eee1` | `#211f1b` | The sheet of music, the filter sheet |
+| `--surface-2` | `#e0d6c1` | `#2c2924` | Recessed: multi-item tiles, chips |
 | `--rule` | `#cbbfa6` | `#3d3932` | Decorative hairlines and the staff. Never the only edge of a control |
 | `--control-line` | `#7d725f` | `#857c6c` | Borders of controls (3:1 on every surface) |
 | `--ink` | `#1d1b17` | `#ede5d3` | Text, prompts, the frame, selection marks (over 11:1) |
 | `--ink-muted` | `#5c5445` | `#a59c8a` | Labels, subtitles, hints (at least 5.1:1) |
-| `--fill` / `--on-fill` | ink / `#f4eee1` | ink / `#171612` | The one solid object: the Next board (and Done in settings) |
+| `--fill` / `--on-fill` | ink / `#f4eee1` | ink / `#171612` | The one solid object: the Next board (and Done in the filter sheet) |
 | `--stamp` | `#9a3b2e` | `#d77a66` | A single small accent mark |
 | `--binder` | `#1d1b17` | `#5c564d` | Comb-binding slots (decoration only) |
 
-Selection is never a solid fill. A chosen tab or count is bold `--ink` with a `--rule-heavy` underline. A chosen option tag in settings keeps regular weight, with `--ink` text and an ink border on `--surface-2`. Filters, where any number can be on, use a ticked box instead (see Filters below), so several on at once never join into one heavy bar.
+Selection is never a solid fill. A chosen tab or count is bold `--ink` with a `--rule-heavy` underline. Filters, in the footer and the filter sheet, where any number can be on, use a ticked box instead (see Filters below), so several on at once never join into one heavy bar.
 
 ## Type
 
@@ -40,7 +40,7 @@ Selection is never a solid fill. A chosen tab or count is bold `--ink` with a `-
 
 - Prompt titles fit their tile (`--chars`, see `.title`). The ceiling is 96px (6rem) on phones and grows with the screen's short side (`15vmin`) on tablets and desktops, so the prompt reads from the music stand. Subtitles and progression chips scale the same way.
 - A long title carries its own line break (a `\n` in `Prompt.title`), and is sized by its longest line: "C♯ minor / pentatonic" stays large instead of shrinking to fit one line.
-- Labels (`.kind`, `.per-row-label`, settings `h3`) are typed capitals at 13px with `0.06em` tracking, set by CSS from sentence-case text.
+- Labels (`.kind`, `.per-row-label`, `.pool-size`, `.note`) are typed capitals at 13px with `0.06em` tracking, set by CSS from sentence-case text.
 - On portrait tablets (700–960px wide, where the footer stacks, and at least 960px tall) the typed controls step up, because the stand is further from the eye than a phone in the hand: mode tabs to 17px, filters and Per row to 19px. Everything else keeps the phone sizes: landscape and squarer windows are short, and the one-row footer of wider screens has no room for more. Tabs and footer change together, so the tabs never outgrow the filters.
 - Buttons and tabs are sentence case: "Next", "Per row".
 - Courier Prime has no ♯ or ♭, so `--font-type` falls back to Petaluma for those two glyphs. Always write real ♯ ♭ characters. `font-synthesis: none` stops browsers faking a bold Petaluma, which smears them.
@@ -54,7 +54,7 @@ Icons replace words only where they cut clutter and the meaning is plain.
 - `src/icons.ts` imports each icon the app uses as raw SVG, so Vite bundles it and it works offline. Add an icon there, then render it with `icon(name)`.
 - Icons are drawn in `currentColor`, so they follow `--ink`, `--ink-muted` and `--on-fill` in both themes. They are 24px by default (`.icon`), 22px in the tabs and 26px on Next; on portrait tablets the tab icons are 26px and the Per row and filter icons grow with their text.
 - Icons are decorative (`aria-hidden`). The control must still have a name: a visible label, `aria-label`, or visually hidden text (`.visually-hidden`). An icon-only control also gets a `title`.
-- Where an icon appears today: Settings (gear, icon only), the mode tabs (above the label, hidden on screens shorter than 500px), Per row and Filters (rows and funnel icons in place of the label; the funnel is dropped below 400px), the filter checkboxes (`square`, `check-square`, `minus-square`, 20px, 18px below 400px) and Next (arrow after the word). The mode tabs keep their labels, because an icon alone can't say "Solfege".
+- Where an icon appears today: the mode tabs (above the label, hidden on screens shorter than 500px), Per row (a rows icon in place of the label), the filter sheet button (a funnel), the filter checkboxes (`square`, `check-square`, `minus-square`, 20px, 18px at 480px and below) and Next (arrow after the word). The mode tabs keep their labels, because an icon alone can't say "Solfege".
 - The app icon (`public/icon.svg`) is a bound page, full bleed with no frame: three comb slots along the left, and Phosphor's `music-note` filling the page. It is the one place the Fill weight is used, because a Light line is under half a pixel at 16px. The SVG is Paper, and a `prefers-color-scheme` media query inside it switches it to Night, so the browser tab follows the theme. It is the source of the tab icons only (`favicon.ico`, `pwa-64x64.png`), and matches the home-screen icons so the app looks the same everywhere.
 - The home-screen icons (`pwa-192x192.png`, `pwa-512x512.png`, the maskable icon and the apple-touch icon) come from `public/icon-launcher.svg`, the same page with smaller marks. Launchers cut icons into their own rounded shapes, so a frame would clash and get clipped, and the marks must clear the crop. The page is full bleed in `--surface` cream, with the slots and note kept inside the maskable safe zone (Android shows only the middle two thirds). It is Paper only. After changing either SVG, run `npm run icons`, which generates from both.
 
@@ -75,11 +75,11 @@ Icons replace words only where they cut clutter and the meaning is plain.
 | Multi-item row | `.row.multi .tile` | Recessed `--surface-2` tiles, numbered with typed numerals at the top left. Up to four across, but only two on narrow (640px and below) or portrait screens, so a portrait tablet stacks rows into the frame's height instead of shrinking each title to fit a narrow tile. Above 640px, if stacking would make the page scroll (a squarer window, or 8 to a row), `fitRow` in `main.ts` adds `.across` and the row goes back to four across. |
 | Chips | `.chips`, `.chip` | Hand-lettered on `--surface-2`, with octave dots for solfege. On landscape tablets a lone 12-bar blues in the frame sits beside its key. |
 | Mode tabs | `.tabs`, `.tab` | Typed index tabs on a `--rule` hairline, each with its icon above the label. The chosen one is bold with a heavy underline. |
-| Filters | `.filter-bar`, `.filters .filter` | The mode's high-level filters (Triads, 7ths, Modes…) in the footer: a funnel icon in place of the label, then one typed checkbox per filter, since any number can be on: a Phosphor box before the word, ticked when on, a dash when mixed, empty when off. On and mixed are `--ink`, off is `--ink-muted`; all stay regular weight with no underline, a tier quieter than Per row. Each stands for several options in settings: on when all of them are chosen, off when none are, and mixed (the dash plus a typed count such as "2/3") in between. Tapping one redraws the row. When one line can't hold a mode's filters with every count showing, they sit two by two (`.stacked`, set by `fitFilters` in `main.ts`), so the layout never changes as filters are tapped. A filter that would leave nothing to draw can't be turned off. Solfege has none, so the bar is hidden. Controls stay in the footer: the sheet holds only the prompt. |
+| Filters | `.filter-bar`, `.filters .filter` | The mode's high-level filters (Triads, 7ths, Modes…) in the footer, after the button that opens the filter sheet: one typed checkbox per filter, since any number can be on: a Phosphor box before the word, ticked when on, a dash when mixed, empty when off. On and mixed are `--ink`, off is `--ink-muted`; all stay regular weight with no underline, a tier quieter than Per row. Each stands for several options in the filter sheet: on when all of them are chosen, off when none are, and mixed (the dash plus a typed count such as "2/3") in between. Tapping one redraws the row. When one line can't hold a mode's filters with every count showing, they sit two by two (`.stacked`, set by `fitFilters` in `main.ts`), so the layout never changes as filters are tapped. A filter that would leave nothing to draw can't be turned off here. Controls stay in the footer: the sheet of music holds only the prompt. |
 | Per row | `.per-row-label`, `.segmented` | A rows icon in place of the label, then the same treatment as the mode tabs. |
 | Next | `.next` | A `--fill` board with a `--rule-light` inner rule inset `--space-2`, echoing the frame. The word, then an arrow. Up to 960px wide it spans the screen under Filters and Per row, nearest the thumb; wider, tablets included, the footer is one row: Per row, Next, then Filters. The keyboard hint shows only with a fine pointer, on its own line below. |
-| Outline buttons | `.ghost`, `.ghost.icon-button` | Typed bold in a `--control-line` box. Settings is an icon-only, `--space-12` square. |
-| Settings | `.settings`, `.toggle` | Option tags are ruled boxes. A five-line staff separates the sections. |
+| Filter sheet button | `.ghost.sheet-button` | A funnel in a `--control-line` box, `--space-12` square, at the head of the filters. At 480px and below the filters need the whole width, so it sits at the end of the Per row line. Solfege has no filters of its own, so there the button carries the word "Keys" (above 480px). |
+| Filter sheet | `.filter-sheet`, `.group`, `.options` | Every filter of the mode, titled with the mode's name, with the number of possible prompts opposite. It uses the footer's checkboxes: each filter is a bold heading with its options beneath (some, such as Symmetric, are only here), so a "2/3" in the footer explains itself. After a five-line staff come the keys, marked "In every mode" (six to a row, box above name), and how to spell F♯/G♭, a single choice in the Per row style. Changes redraw the row at once, and everything can be turned off on the way to picking a few. In portrait it rises from the bottom edge, with Done where Next was. In landscape (640px and wider) it is a panel down the right edge with no backdrop tint, and the sheet of music narrows so the prompt stays in view. There is no separate settings screen: what the app draws is set here. |
 
 ## Motion
 

@@ -24,31 +24,30 @@ export interface Option<V> {
   label: string;
 }
 
-/** A multi-select group in the settings panel, bound to an array setting. */
-export interface OptionGroup {
-  setting: keyof Settings;
-  label: string;
-  options: Option<string | number>[];
-}
-
 /**
- * A high-level filter shown under the prompt: a named set of values of one array
- * setting (e.g. "Modes" = the five church modes in scaleTypes). Its state is derived
- * from the setting, so it always agrees with the options in the settings panel.
+ * A filter: a named set of options of one array setting (e.g. "Modes" = the five church
+ * modes in scaleTypes). It is a check box in the footer, and a heading over its options
+ * in the filter sheet. Its state is derived from the setting, so the two always agree.
  */
 export interface Filter {
-  setting: keyof Settings;
+  setting: ArraySetting;
   label: string;
-  values: (string | number)[];
+  options: Option<string | number>[];
+  /** Only in the filter sheet, not in the footer. */
+  sheetOnly?: boolean;
+  /** Typed beside its heading in the filter sheet. */
+  note?: string;
 }
+
+/** The settings that hold a set of chosen options. */
+export type ArraySetting = "keys" | "keyModes" | "scaleTypes" | "chordQualities" | "inversions" | "progressions";
 
 export type FilterState = "on" | "off" | "mixed";
 
 export interface Mode {
   id: ModeId;
   label: string;
-  groups: OptionGroup[];
-  /** High-level filters, shown on the practice screen. */
+  /** The mode's own filters; KEYS_FILTER applies to every mode. */
   filters: Filter[];
   /** The count picker sets the notes in one prompt instead of the prompts in a row. */
   countsNotes?: boolean;
@@ -68,12 +67,13 @@ function product(...lists: (string | number)[][]): string[] {
 
 // ---- Option data ----
 
-export const KEY_OPTIONS: Option<number>[] = PITCH_LABELS.map((label, value) => ({ value, label }));
-
-const KEY_MODE_OPTIONS: Option<KeyMode>[] = [
-  { value: "major", label: "Major" },
-  { value: "minor", label: "Minor" },
-];
+/** The keys (or roots) in rotation, shared by every mode. */
+export const KEYS_FILTER: Filter = {
+  setting: "keys",
+  label: "Keys",
+  options: PITCH_LABELS.map((label, value) => ({ value, label })),
+  note: "In every mode",
+};
 
 interface ScaleType extends Option<string> {
   /** Which keys' conventional spellings the tonic follows. */
@@ -182,10 +182,9 @@ const labelOf = <V>(options: Option<V>[], value: V) => options.find((o) => o.val
 const keysMode: Mode = {
   id: "keys",
   label: "Keys",
-  groups: [{ setting: "keyModes", label: "Major / minor", options: KEY_MODE_OPTIONS }],
   filters: [
-    { setting: "keyModes", label: "Major", values: ["major"] },
-    { setting: "keyModes", label: "Minor", values: ["minor"] },
+    { setting: "keyModes", label: "Major", options: [{ value: "major", label: "Major" }] },
+    { setting: "keyModes", label: "Minor", options: [{ value: "minor", label: "Minor" }] },
   ],
   pool: (s) => product(s.keys, s.keyModes),
   render(id, s, rng) {
@@ -198,17 +197,17 @@ const keysMode: Mode = {
 const scalesMode: Mode = {
   id: "scales",
   label: "Scales",
-  groups: [
-    { setting: "scaleTypes", label: "Scale types", options: SCALE_TYPES },
+  filters: [
+    { setting: "scaleTypes", label: "Major", options: SCALE_TYPES.filter((o) => o.value === "major") },
+    {
+      setting: "scaleTypes",
+      label: "Minor",
+      // Under a "Minor" heading, plain minor needs its full name.
+      options: SCALE_TYPES.filter((o) => o.value !== "major").map((o) => (o.value === "minor" ? { ...o, label: "Natural" } : o)),
+    },
     { setting: "scaleTypes", label: "Pentatonic", options: PENTATONICS },
     { setting: "scaleTypes", label: "Modes", options: CHURCH_MODE_OPTIONS },
-    { setting: "scaleTypes", label: "Symmetric", options: SYMMETRIC_SCALES },
-  ],
-  filters: [
-    { setting: "scaleTypes", label: "Major", values: ["major"] },
-    { setting: "scaleTypes", label: "Minor", values: ["minor", "harmonic minor", "melodic minor"] },
-    { setting: "scaleTypes", label: "Pentatonic", values: PENTATONICS.map((o) => o.value) },
-    { setting: "scaleTypes", label: "Modes", values: CHURCH_MODE_OPTIONS.map((o) => o.value) },
+    { setting: "scaleTypes", label: "Symmetric", options: SYMMETRIC_SCALES, sheetOnly: true },
   ],
   pool: (s) => product(s.keys, s.scaleTypes),
   render(id, s, rng) {
@@ -226,16 +225,13 @@ const scalesMode: Mode = {
 const chordsMode: Mode = {
   id: "chords",
   label: "Chords",
-  groups: [
-    { setting: "chordQualities", label: "Chord qualities", options: QUALITIES },
-    { setting: "chordQualities", label: "Sus and 6ths (root position only)", options: SUS_AND_SIXTHS },
-    { setting: "inversions", label: "Inversions", options: INVERSIONS },
-  ],
   filters: [
-    { setting: "chordQualities", label: "Triads", values: QUALITIES.filter((q) => q.size === 3).map((q) => q.value) },
-    { setting: "chordQualities", label: "7ths", values: QUALITIES.filter((q) => q.size === 4).map((q) => q.value) },
+    { setting: "chordQualities", label: "Triads", options: QUALITIES.filter((q) => q.size === 3) },
+    { setting: "chordQualities", label: "7ths", options: QUALITIES.filter((q) => q.size === 4) },
+    { setting: "chordQualities", label: "Sus and 6ths", options: SUS_AND_SIXTHS, sheetOnly: true, note: "Root position only" },
+    { setting: "inversions", label: "Root position", options: INVERSIONS.filter((o) => o.value === 0), sheetOnly: true },
     // Off leaves root position: the inversions are the extra work.
-    { setting: "inversions", label: "Inversions", values: [1, 2, 3] },
+    { setting: "inversions", label: "Inversions", options: INVERSIONS.filter((o) => o.value !== 0) },
   ],
   pool: (s) =>
     s.keys.flatMap((chroma) =>
@@ -259,11 +255,10 @@ const chordsMode: Mode = {
 const progressionsMode: Mode = {
   id: "progressions",
   label: "Progressions",
-  groups: [{ setting: "progressions", label: "Progressions", options: TEMPLATES.map((t) => ({ value: t.id, label: t.label })) }],
   filters: (["major", "minor"] as const).map((key) => ({
     setting: "progressions",
     label: key === "major" ? "Major" : "Minor",
-    values: TEMPLATES.filter((t) => t.mode === key).map((t) => t.id),
+    options: TEMPLATES.filter((t) => t.mode === key).map((t) => ({ value: t.id, label: t.label })),
   })),
   pool: (s) => product(s.keys, TEMPLATES.filter((t) => s.progressions.includes(t.id)).map((t) => t.id)),
   render(id, s, rng) {
@@ -282,7 +277,6 @@ const progressionsMode: Mode = {
 const solfegeMode: Mode = {
   id: "solfege",
   label: "Solfege",
-  groups: [],
   filters: [],
   countsNotes: true,
   pool: (s) => s.keys.map(String),
@@ -307,25 +301,27 @@ export const modeById = (id: ModeId): Mode => MODES.find((m) => m.id === id) ?? 
 
 // ---- Filters ----
 
-const selectedValues = (s: Settings, f: Filter) => s[f.setting] as unknown as (string | number)[];
+const selectedValues = (s: Settings, f: Filter) => s[f.setting] as (string | number)[];
 
-/** How many of a filter's values are selected. */
+const valuesOf = (f: Filter) => f.options.map((o) => o.value);
+
+/** How many of a filter's options are selected. */
 export function filterCount(s: Settings, f: Filter): number {
   const selected = selectedValues(s, f);
-  return f.values.filter((v) => selected.includes(v)).length;
+  return valuesOf(f).filter((v) => selected.includes(v)).length;
 }
 
 export function filterState(s: Settings, f: Filter): FilterState {
   const n = filterCount(s, f);
-  return n === 0 ? "off" : n === f.values.length ? "on" : "mixed";
+  return n === 0 ? "off" : n === f.options.length ? "on" : "mixed";
 }
 
-/** The settings after tapping a filter: "on" clears its values, "off" or "mixed" selects them all. */
+/** The settings after tapping a filter: "on" clears its options, "off" or "mixed" selects them all. */
 export function toggleFilter(s: Settings, f: Filter): Settings {
   const selected = selectedValues(s, f);
   const next = filterState(s, f) === "on"
-    ? selected.filter((v) => !f.values.includes(v))
-    : [...selected, ...f.values.filter((v) => !selected.includes(v))];
+    ? selected.filter((v) => !valuesOf(f).includes(v))
+    : [...selected, ...valuesOf(f).filter((v) => !selected.includes(v))];
   return { ...s, [f.setting]: next };
 }
 

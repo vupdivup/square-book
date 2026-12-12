@@ -1,12 +1,12 @@
 import "./style.css";
 import { icon, MODE_ICONS } from "./icons";
 import {
-  filterCount, filterLocked, filterState, KEY_OPTIONS, MODES, modeById, toggleFilter,
-  type Chip, type Option, type Prompt,
+  filterCount, filterLocked, filterState, KEYS_FILTER, MODES, modeById, toggleFilter,
+  type Chip, type Filter, type Prompt,
 } from "./modes";
 import { ShuffleBag } from "./random";
 import {
-  COUNT_OPTIONS, DEFAULT_SETTINGS, loadSettings, saveSettings, type ModeId, type Settings,
+  COUNT_OPTIONS, loadSettings, saveSettings, type ModeId, type Settings,
 } from "./settings";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -14,20 +14,19 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const els = {
   tabs: $<HTMLElement>("tabs"),
   card: $<HTMLElement>("card"),
-  filterBar: $<HTMLElement>("filter-bar"),
   filters: $<HTMLElement>("filters"),
   next: $<HTMLButtonElement>("next"),
   perRow: $<HTMLElement>("per-row"),
-  openSettings: $<HTMLButtonElement>("open-settings"),
-  dialog: $<HTMLDialogElement>("settings"),
-  settingsBody: $<HTMLElement>("settings-body"),
+  openSheet: $<HTMLButtonElement>("open-sheet"),
+  sheet: $<HTMLDialogElement>("filter-sheet"),
+  sheetTitle: $<HTMLElement>("filter-sheet-title"),
+  sheetBody: $<HTMLElement>("filter-sheet-body"),
+  poolSize: $<HTMLElement>("pool-size"),
 };
 
 // Static icons in the page shell; their controls keep text labels for screen readers.
-els.openSettings.insertAdjacentHTML("afterbegin", icon("gearSix"));
 const perRowLabel = $<HTMLElement>("per-row-label");
 perRowLabel.insertAdjacentHTML("afterbegin", icon("rows"));
-$<HTMLElement>("filters-label").insertAdjacentHTML("afterbegin", icon("funnelSimple"));
 els.next.insertAdjacentHTML("beforeend", icon("arrowRight"));
 
 const settings: Settings = loadSettings();
@@ -35,8 +34,6 @@ let bag = new ShuffleBag([]);
 let poolSignature = "";
 /** The row being practised now. */
 let current: Prompt[] = [];
-/** Set when the settings dialog changes the pool; the row is redrawn when it closes. */
-let dirty = false;
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -101,21 +98,27 @@ function renderPerRow(): void {
   ).join("");
 }
 
-/** The mode's high-level filters, as toggle buttons under the prompt. */
+/** A check box: ticked, dashed with a count when only some of its options are on, or empty. */
+function checkBox(f: Filter, className: string, attrs: string): string {
+  const state = filterState(settings, f);
+  const pressed = state === "on" ? "true" : state === "off" ? "false" : "mixed";
+  const box = icon(state === "on" ? "checkSquare" : state === "off" ? "square" : "minusSquare");
+  const part = state === "mixed"
+    ? `<span class="part" aria-hidden="true">${filterCount(settings, f)}/${f.options.length}</span>`
+    : "";
+  return `<button type="button" class="${className}" aria-pressed="${pressed}" ${attrs}>${box}<span>${esc(f.label)}</span>${part}</button>`;
+}
+
+/** The mode's high-level filters, under the prompt, after the button that opens them all. */
 function renderFilters(): void {
   const mode = modeById(settings.mode);
-  els.filterBar.hidden = !mode.filters.length;
+  // A mode with no filters of its own has only the keys: the button says so.
+  els.openSheet.innerHTML = icon("funnelSimple") + (mode.filters.length ? "" : `<span>${esc(KEYS_FILTER.label)}</span>`);
   els.filters.innerHTML = mode.filters
     .map((f, i) => {
-      const state = filterState(settings, f);
-      const pressed = state === "on" ? "true" : state === "off" ? "false" : "mixed";
-      const locked = filterLocked(settings, mode, f);
-      const box = icon(state === "on" ? "checkSquare" : state === "off" ? "square" : "minusSquare");
-      const part = state === "mixed"
-        ? `<span class="part" aria-hidden="true">${filterCount(settings, f)}/${f.values.length}</span>`
-        : "";
-      return `<button type="button" class="filter" data-filter="${i}" aria-pressed="${pressed}"
-        ${locked ? `aria-disabled="true" title="At least one must stay on"` : ""}>${box}<span>${esc(f.label)}</span>${part}</button>`;
+      if (f.sheetOnly) return "";
+      const locked = filterLocked(settings, mode, f) ? `aria-disabled="true" title="At least one must stay on"` : "";
+      return checkBox(f, "filter", `data-filter="${i}" ${locked}`);
     })
     .join("");
   fitFilters();
@@ -125,8 +128,9 @@ function renderFilters(): void {
     showing, the widest the row gets, so tapping a filter never changes the layout. */
 function fitFilters(): void {
   const { filters } = modeById(settings.mode);
-  const counts = [...els.filters.children].flatMap((button, i) => {
-    const total = filters[i].values.length;
+  const buttons = [...els.filters.querySelectorAll<HTMLElement>("[data-filter]")];
+  const counts = buttons.flatMap((button) => {
+    const total = filters[Number(button.dataset.filter)].options.length;
     if (total < 2 || button.querySelector(".part")) return [];
     const part = document.createElement("span");
     part.className = "part";
@@ -135,8 +139,12 @@ function fitFilters(): void {
     return [part];
   });
   els.filters.classList.remove("stacked");
-  const right = (el: HTMLElement) => el.getBoundingClientRect().right;
-  const overflows = right(els.filters) > right(els.filterBar.parentElement!) + 0.5;
+  // Centered filters overflow on both sides, so measure the buttons, not their box.
+  const footer = els.filters.closest(".controls")!.getBoundingClientRect();
+  const overflows = buttons.some((button) => {
+    const { left, right } = button.getBoundingClientRect();
+    return left < footer.left - 0.5 || right > footer.right + 0.5;
+  });
   for (const part of counts) part.remove();
   els.filters.classList.toggle("stacked", overflows);
 }
@@ -173,7 +181,7 @@ function render(): void {
     els.card.innerHTML = `
       <p class="kind">Nothing to draw</p>
       <p class="empty">Your filters leave no options for ${esc(modeById(settings.mode).label.toLowerCase())}.
-        Turn some back on in <button type="button" class="link" data-action="settings">Settings</button>.</p>`;
+        <button type="button" class="link" data-action="filters">Turn some back on</button>.</p>`;
     return;
   }
 
@@ -210,64 +218,60 @@ void document.fonts.ready.then(() => {
   fitRow();
 });
 
-function toggleGroup<V extends string | number>(setting: keyof Settings, label: string, options: Option<V>[]): string {
-  const selected = settings[setting] as unknown as V[];
+// ---- Filter sheet ----
+
+const SPELLINGS: { value: Settings["sixPref"]; label: string }[] = [
+  { value: "either", label: "Either" },
+  { value: "sharp", label: "F♯, D♯m" },
+  { value: "flat", label: "G♭, E♭m" },
+];
+
+/** Everything the sheet can filter in the current mode; data-filter counts through it. */
+const sheetFilters = (): Filter[] => [...modeById(settings.mode).filters, KEYS_FILTER];
+
+const longestLabel = (filters: Filter[]) => Math.max(...filters.flatMap((f) => f.options.map((o) => o.label.length)));
+
+/** A filter as a heading, over a check box for each of its options if it has several. */
+function filterGroup(f: Filter, i: number): string {
+  const chars = longestLabel([f]);
+  const options = f.options.length === 1 ? "" : `
+    <div class="options" style="--chars:${chars}">${f.options
+      .map((o, j) => checkBox({ ...f, label: o.label, options: [o] }, "filter", `data-filter="${i}" data-option="${j}"`))
+      .join("")}</div>`;
   return `
-    <fieldset class="group">
-      <legend>${esc(label)}</legend>
-      <div class="toggles">${options
-        .map(
-          (o) => `<label class="toggle">
-            <input type="checkbox" data-setting="${setting}" value="${o.value}" ${selected.includes(o.value) ? "checked" : ""} />
-            <span>${esc(o.label)}</span></label>`,
-        )
-        .join("")}</div>
-    </fieldset>`;
+    <div class="group ${f.setting}" role="group" aria-label="${esc(f.label)}">
+      <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}${f.note ? `<span class="note">${esc(f.note)}</span>` : ""}</div>${options}
+    </div>`;
 }
 
-function radioGroup<V extends string | number>(name: string, label: string, options: Option<V>[], selected: V): string {
-  return `
-    <fieldset class="group">
-      <legend>${esc(label)}</legend>
-      <div class="toggles">${options
-        .map(
-          (o) => `<label class="toggle"><input type="radio" name="${name}" value="${o.value}"
-            ${o.value === selected ? "checked" : ""} /><span>${esc(o.label)}</span></label>`,
-        )
-        .join("")}</div>
-    </fieldset>`;
-}
-
-function renderSettings(): void {
+function renderSheet(): void {
   const mode = modeById(settings.mode);
-  const prefs: Option<Settings["sixPref"]>[] = [
-    { value: "either", label: "Either" },
-    { value: "sharp", label: "♯ (F♯, D♯m)" },
-    { value: "flat", label: "♭ (G♭, E♭m)" },
-  ];
-  els.settingsBody.innerHTML = `
-    <section>
-      <h3>All modes</h3>
-      ${toggleGroup("keys", "Keys / roots in rotation", KEY_OPTIONS)}
-      <div class="row-actions">
-        <button type="button" class="ghost small" data-action="all-keys">All</button>
-        <button type="button" class="ghost small" data-action="no-keys">None</button>
-      </div>
-      ${radioGroup("sixPref", "Six-accidental keys spelled as", prefs, settings.sixPref)}
-    </section>
-    <section>
-      <h3>${esc(mode.label)}</h3>
-      ${mode.groups.map((g) => toggleGroup(g.setting, g.label, g.options)).join("")}
-      <p id="pool-size" class="pool-size"></p>
-    </section>`;
-  renderPoolSize();
-}
+  const filters = sheetFilters();
+  const last = filters.length - 1;
+  const n = mode.pool(settings).length;
+  // Redrawing replaces the buttons: keep the keyboard's place.
+  const focused = document.activeElement as HTMLElement | null;
+  const { filter, option, spelling } = (els.sheetBody.contains(focused) && focused?.dataset) || {};
 
-function renderPoolSize(): void {
-  const el = document.getElementById("pool-size");
-  if (!el) return;
-  const n = modeById(settings.mode).pool(settings).length;
-  el.textContent = n === 0 ? "Nothing selected: no prompts can be drawn." : `${n} possible prompts in rotation.`;
+  els.sheetTitle.textContent = mode.label;
+  els.poolSize.textContent = n === 0 ? "Nothing to draw" : n === 1 ? "1 prompt" : `${n} prompts`;
+  const own = filters.slice(0, last).map((f, i) => filterGroup(f, i)).join("");
+  els.sheetBody.innerHTML = `
+    ${own && `<section style="--section-chars:${longestLabel(mode.filters)}">${own}</section>`}
+    <section>
+      ${filterGroup(KEYS_FILTER, last)}
+      <div class="spelling" role="group" aria-labelledby="spelling-label">
+        <span id="spelling-label">Spell F♯/G♭ as</span>
+        <div class="segmented">${SPELLINGS.map(
+          (s) => `<button type="button" data-spelling="${s.value}" aria-pressed="${s.value === settings.sixPref}">${esc(s.label)}</button>`,
+        ).join("")}</div>
+      </div>
+    </section>`;
+
+  const again = spelling
+    ? `[data-spelling="${spelling}"]`
+    : filter && `[data-filter="${filter}"]${option ? `[data-option="${option}"]` : ":not([data-option])"}`;
+  if (again) els.sheetBody.querySelector<HTMLElement>(again)?.focus({ preventScroll: true });
 }
 
 // ---- Events ----
@@ -298,22 +302,19 @@ function stepCount(direction: 1 | -1): void {
   if (next !== undefined) setCount(next);
 }
 
-function onSettingsChanged(): void {
+/** Saves changed filters and redraws the row at once, so the change shows where the player is looking. */
+function onFiltersChanged(): void {
   saveSettings(settings);
-  renderPoolSize();
   renderFilters();
-  dirty = true;
+  advance();
 }
 
-/** A filter tap redraws the row at once, so the change shows where the player is looking. */
 function onFilterTapped(index: number): void {
   const mode = modeById(settings.mode);
   const filter = mode.filters[index];
   if (!filter || filterLocked(settings, mode, filter)) return;
   Object.assign(settings, toggleFilter(settings, filter));
-  saveSettings(settings);
-  renderFilters();
-  advance();
+  onFiltersChanged();
 }
 
 els.tabs.addEventListener("click", (e) => {
@@ -335,53 +336,41 @@ els.filters.addEventListener("click", (e) => {
 
 els.card.addEventListener("click", (e) => {
   const action = (e.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
-  if (action === "settings") openSettings();
+  if (action === "filters") openSheet();
 });
 
-function openSettings(): void {
-  renderSettings();
-  els.dialog.showModal();
+function openSheet(): void {
+  renderSheet();
+  els.sheetBody.scrollTop = 0;
+  els.sheet.showModal();
+  fitRow(); // Beside the sheet, the prompt has less width.
 }
-els.openSettings.addEventListener("click", openSettings);
+els.openSheet.addEventListener("click", openSheet);
+els.sheet.addEventListener("close", fitRow);
 
-// Changes made in the dialog take effect when it closes, with a fresh row.
-els.dialog.addEventListener("close", () => {
-  if (!dirty) return;
-  dirty = false;
-  advance();
+// Click on the backdrop closes the sheet.
+els.sheet.addEventListener("click", (e) => {
+  if (e.target === els.sheet) els.sheet.close();
 });
 
-// Click on the backdrop closes the dialog.
-els.dialog.addEventListener("click", (e) => {
-  if (e.target === els.dialog) els.dialog.close();
-});
-
-els.settingsBody.addEventListener("change", (e) => {
-  const input = e.target as HTMLInputElement;
-  if (input.name === "sixPref") {
-    settings.sixPref = input.value as Settings["sixPref"];
-  } else if (input.dataset.setting) {
-    const key = input.dataset.setting as keyof Settings;
-    const numeric = typeof (DEFAULT_SETTINGS[key] as unknown[])[0] === "number";
-    // Re-read every checkbox of the group so the stored order follows the options' order.
-    const values = [...els.settingsBody.querySelectorAll<HTMLInputElement>(`input[data-setting="${key}"]:checked`)].map(
-      (i) => (numeric ? Number(i.value) : i.value),
-    );
-    (settings as unknown as Record<string, unknown>)[key] = values;
+// Unlike the footer's filters, these can all be turned off, on the way to picking a few.
+els.sheetBody.addEventListener("click", (e) => {
+  const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+  if (!button) return;
+  const { filter, option, spelling } = button.dataset;
+  if (spelling) {
+    settings.sixPref = spelling as Settings["sixPref"];
+  } else {
+    const f = sheetFilters()[Number(filter)];
+    const target = option ? { ...f, options: [f.options[Number(option)]] } : f;
+    Object.assign(settings, toggleFilter(settings, target));
   }
-  onSettingsChanged();
-});
-
-els.settingsBody.addEventListener("click", (e) => {
-  const action = (e.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
-  if (action !== "all-keys" && action !== "no-keys") return;
-  settings.keys = action === "all-keys" ? KEY_OPTIONS.map((o) => o.value) : [];
-  renderSettings();
-  onSettingsChanged();
+  onFiltersChanged();
+  renderSheet();
 });
 
 document.addEventListener("keydown", (e) => {
-  if (els.dialog.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (els.sheet.open || e.metaKey || e.ctrlKey || e.altKey) return;
   const target = e.target as HTMLElement;
   const onControl = target.matches("button, input, select, textarea");
   if ((e.key === " " || e.key === "Enter") && !onControl) {
