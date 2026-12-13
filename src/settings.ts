@@ -12,6 +12,7 @@ export interface Settings {
   chordQualities: string[];
   inversions: number[];
   progressions: string[];
+  solfegeModes: KeyMode[];
   /** Per mode: how many items each row shows, or for solfege how many notes its melody has. */
   counts: Record<ModeId, number>;
 }
@@ -37,8 +38,10 @@ export const DEFAULT_SETTINGS: Settings = {
   inversions: [0, 1, 2, 3],
   progressions: [
     "I-IV-V-I", "ii-V-I", "I-V-vi-IV", "I-vi-IV-V", "vi-IV-I-V", "blues",
-    "i-iv-V-i", "minor-ii-V-i", "i-bVI-bIII-bVII", "andalusian",
+    "turnaround", "circle", "canon", "I-bVII-IV-I",
+    "i-iv-V-i", "minor-ii-V-i", "i-bVI-bIII-bVII", "andalusian", "minor-blues",
   ],
+  solfegeModes: ["major", "minor"],
   counts: { keys: 4, scales: 2, chords: 4, progressions: 1, solfege: 5 },
 };
 
