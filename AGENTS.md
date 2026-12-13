@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Tone Jar gives randomized piano practice prompts: keys, scales, chords, progressions and solfege. It is a Vite + TypeScript app, installable as a PWA, with no UI framework.
+The Square Book gives randomized piano practice prompts: keys, scales, chords, progressions and solfege. It is a Vite + TypeScript app, installable as a PWA, with no UI framework.
 
 ## Commands
 
