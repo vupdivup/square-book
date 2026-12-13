@@ -7,7 +7,7 @@ import type { ModeId, Settings } from "./settings";
 
 export interface Chip {
   text: string;
-  /** For solfege: -1 below do's octave, 1 above. */
+  /** For solfege: -1 below the octave that starts on the tonic, 1 above. */
   octave?: number;
 }
 
@@ -42,7 +42,7 @@ export interface Filter {
 }
 
 /** The settings that hold a set of chosen options. */
-export type ArraySetting = "keys" | "keyModes" | "scaleTypes" | "chordQualities" | "inversions" | "progressions";
+export type ArraySetting = "keys" | "keyModes" | "scaleTypes" | "chordQualities" | "inversions" | "progressions" | "solfegeModes";
 
 export type FilterState = "on" | "off" | "mixed";
 
@@ -196,10 +196,21 @@ const TEMPLATES: Template[] = [
     id: "blues", label: "12-bar blues", mode: "major", name: "12-bar blues",
     numerals: ["I7", "I7", "I7", "I7", "IV7", "IV7", "I7", "I7", "V7", "IV7", "I7", "V7"],
   },
+  { id: "turnaround", label: "I–vi–ii–V (turnaround)", mode: "major", name: "Turnaround", numerals: ["Imaj7", "vi7", "ii7", "V7"] },
+  { id: "circle", label: "iii–vi–ii–V–I (circle)", mode: "major", name: "Circle of fifths", numerals: ["iii", "vi", "ii", "V", "I"] },
+  {
+    id: "canon", label: "Pachelbel’s Canon", mode: "major", name: "Pachelbel’s Canon",
+    numerals: ["I", "V", "vi", "iii", "IV", "I", "IV", "V"],
+  },
+  { id: "I-bVII-IV-I", label: "I–♭VII–IV–I (rock)", mode: "major", name: "Rock", numerals: ["I", "bVII", "IV", "I"] },
   { id: "i-iv-V-i", label: "i–iv–V–i", mode: "minor", numerals: ["i", "iv", "V", "i"] },
   { id: "minor-ii-V-i", label: "Minor ii–V–i", mode: "minor", numerals: ["IIm7b5", "V7", "i"] },
   { id: "i-bVI-bIII-bVII", label: "i–♭VI–♭III–♭VII", mode: "minor", numerals: ["i", "bVI", "bIII", "bVII"] },
   { id: "andalusian", label: "Andalusian i–♭VII–♭VI–V", mode: "minor", name: "Andalusian", numerals: ["i", "bVII", "bVI", "V"] },
+  {
+    id: "minor-blues", label: "Minor 12-bar blues", mode: "minor", name: "12-bar blues",
+    numerals: ["i7", "i7", "i7", "i7", "iv7", "iv7", "i7", "i7", "bVI7", "V7", "i7", "V7"],
+  },
 ];
 
 const labelOf = <V>(options: Option<V>[], value: V) => options.find((o) => o.value === value)?.label ?? String(value);
@@ -304,18 +315,23 @@ const progressionsMode: Mode = {
 const solfegeMode: Mode = {
   id: "solfege",
   label: "Solfege",
-  filters: [],
+  filters: [
+    { setting: "solfegeModes", label: "Major", options: [{ value: "major", label: "Major" }] },
+    { setting: "solfegeModes", label: "Minor", options: [{ value: "minor", label: "Minor" }] },
+  ],
   countsNotes: true,
-  pool: (s) => s.keys.map(String),
+  pool: (s) => product(s.keys, s.solfegeModes),
   render(id, s, rng) {
-    const tonic = keyTonic(Number(id), "major", s.sixPref, rng);
+    const [chroma, key] = id.split("|");
+    const mode = key as KeyMode;
+    const tonic = keyTonic(Number(chroma), mode, s.sixPref, rng);
     const positions = solfegePattern(s.counts.solfege, rng);
     return {
       kind: "Solfege",
-      title: fmtKey(tonic, "major"),
-      subtitle: `Do = ${fmtNote(tonic)}`,
+      title: fmtKey(tonic, mode),
+      subtitle: `${mode === "major" ? "Do" : "La"} = ${fmtNote(tonic)}`,
       sequence: positions.map((p) => {
-        const { syllable, octave } = solfegeSyllable(p);
+        const { syllable, octave } = solfegeSyllable(p, mode);
         return { text: syllable, octave };
       }),
     };

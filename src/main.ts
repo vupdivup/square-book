@@ -28,6 +28,7 @@ const els = {
 const perRowLabel = $<HTMLElement>("per-row-label");
 perRowLabel.insertAdjacentHTML("afterbegin", icon("rows"));
 els.next.insertAdjacentHTML("beforeend", icon("arrowRight"));
+els.openSheet.innerHTML = icon("funnelSimple");
 
 const settings: Settings = loadSettings();
 let bag = new ShuffleBag([]);
@@ -112,8 +113,6 @@ function checkBox(f: Filter, className: string, attrs: string): string {
 /** The mode's high-level filters, under the prompt, after the button that opens them all. */
 function renderFilters(): void {
   const mode = modeById(settings.mode);
-  // A mode with no filters of its own has only the keys: the button says so.
-  els.openSheet.innerHTML = icon("funnelSimple") + (mode.filters.length ? "" : `<span>${esc(KEYS_FILTER.label)}</span>`);
   els.filters.innerHTML = mode.filters
     .map((f, i) => {
       if (f.sheetOnly) return "";
@@ -273,7 +272,7 @@ function renderSheet(): void {
   const sectionChars = Math.max(0, ...mode.filters.map((f) => longestLabel([f])).filter((n) => n <= WIDE_LABEL));
   const own = filters.slice(0, last).map((f, i) => filterGroup(f, i)).join("");
   els.sheetBody.innerHTML = `
-    ${own && `<section style="--section-chars:${sectionChars}">${own}</section>`}
+    <section style="--section-chars:${sectionChars}">${own}</section>
     <section>
       ${filterGroup(KEYS_FILTER, last)}
       ${NOTATION_CHOICES.map(choiceGroup).join("")}

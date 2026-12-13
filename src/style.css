@@ -225,19 +225,14 @@ button {
   background: var(--surface-2);
 }
 
-/* Opens the filter sheet: an icon alone, a full touch target, with a word only when
-   the mode has no filters beside it. */
+/* Opens the filter sheet: an icon alone, a full touch target. */
 .ghost.sheet-button {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
   min-width: var(--space-12);
   min-height: var(--space-12);
-}
-
-.ghost.sheet-button:not(:has(span)) {
   padding: 0;
 }
 
@@ -621,6 +616,12 @@ button {
   padding: 6px 16px;
 }
 
+/* Four fixed columns: the widest chord (♭VI7) needs the padding's room on a phone. */
+.chips.bars .chip {
+  padding-inline: var(--space-1);
+  text-align: center;
+}
+
 /* Progressions sharing the frame: tighter chips, so two 12-bar blues stack on a phone. */
 .row.multi .chips {
   gap: var(--space-1);
@@ -632,7 +633,8 @@ button {
 }
 
 .row.multi .chips.bars .chip {
-  padding: 2px;
+  padding: 2px 0;
+  font-size: clamp(0.85rem, 10cqi, max(1.4rem, 5.5vmin));
 }
 
 /* Landscape tablets are short. */
@@ -670,7 +672,7 @@ button {
   }
 }
 
-/* Solfege octave dots: above for high, below for low (as in numbered notation). */
+/* Solfege octave dots: above for high, below for low, counted from the tonic (as in numbered notation). */
 .chip[data-octave]::after {
   content: "";
   position: absolute;
@@ -927,10 +929,6 @@ button {
     justify-content: center;
   }
 
-  .filters:empty {
-    display: none;
-  }
-
   .per-row {
     grid-area: auto;
     order: 1;
@@ -943,10 +941,6 @@ button {
 
   .sheet-button {
     order: 2;
-  }
-
-  .ghost.sheet-button > span {
-    display: none;
   }
 
   .next {

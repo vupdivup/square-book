@@ -154,13 +154,13 @@ export function progressionChords(tonic: string, numerals: readonly string[]): s
 const SYLLABLES = ["do", "re", "mi", "fa", "sol", "la", "ti"];
 // Step sizes in scale degrees, weighted towards stepwise motion.
 const STEPS = [1, 1, 1, 1, -1, -1, -1, -1, 2, 2, -2, -2, 3, -3, 4, -4];
-export const SOLFEGE_LOW = -3; // sol below do
-export const SOLFEGE_HIGH = 9; // mi above high do
+export const SOLFEGE_LOW = -3; // sol below do, or mi below la
+export const SOLFEGE_HIGH = 9; // mi above high do, or do above high la
 
 /**
- * A singable movable-do pattern as scale-degree positions (0 = do, 7 = high do).
- * Starts and ends on do, approaches the final do by step or third, never
- * repeats a note back-to-back and stays between low sol and high mi.
+ * A singable movable-do pattern as scale-degree positions from the tonic (0 = the tonic,
+ * 7 = an octave up). Starts and ends on the tonic, approaches the final one by step or
+ * third, never repeats a note back-to-back and stays in SOLFEGE_LOW..SOLFEGE_HIGH.
  */
 export function solfegePattern(length: number, rng: Rng = Math.random): number[] {
   if (length < 3) throw new Error("Solfege patterns need at least 3 notes");
@@ -175,9 +175,14 @@ export function solfegePattern(length: number, rng: Rng = Math.random): number[]
   }
 }
 
-export function solfegeSyllable(position: number): { syllable: string; octave: number } {
+/**
+ * The syllable at a position from the tonic. Minor is la-based: its tonic is la, so natural
+ * minor needs no altered syllables. Octaves count from the tonic in both.
+ */
+export function solfegeSyllable(position: number, mode: KeyMode): { syllable: string; octave: number } {
+  const tonic = mode === "major" ? 0 : 5;
   return {
-    syllable: SYLLABLES[((position % 7) + 7) % 7],
+    syllable: SYLLABLES[(((position + tonic) % 7) + 7) % 7],
     octave: Math.floor(position / 7),
   };
 }
