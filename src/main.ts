@@ -163,10 +163,11 @@ function chipList(chips: Chip[], className: string): string {
 }
 
 function tile(p: Prompt): string {
-  // --chars lets the title scale to fit its tile (see .tile .title in CSS).
-  const longestLine = Math.max(...p.title.split("\n").map((line) => line.length));
+  // --chars and --lines let the title scale to fit its tile (see .title in CSS).
+  const lines = p.title.split("\n");
+  const longestLine = Math.max(...lines.map((line) => line.length));
   return `
-    <article class="tile" style="--chars:${Math.max(longestLine, 5)}">
+    <article class="tile" style="--chars:${Math.max(longestLine, 5)};--lines:${lines.length}">
       <p class="title">${esc(p.title)}</p>
       ${p.subtitle ? `<p class="subtitle">${esc(p.subtitle)}</p>` : ""}
       ${p.sequence ? chipList(p.sequence, "chips sequence") : ""}
@@ -174,8 +175,12 @@ function tile(p: Prompt): string {
 }
 
 function row(prompts: Prompt[]): string {
-  const multi = prompts.length > 1 ? " multi" : "";
-  return `<div class="row${multi}" style="--n:${prompts.length}">${prompts.map(tile).join("")}</div>`;
+  const n = prompts.length;
+  const multi = n > 1 ? " multi" : "";
+  // Key and scale names are long, so they stack sooner. Set by mode, not by what was
+  // drawn, so the layout holds still from one prompt to the next.
+  const names = settings.mode === "keys" || settings.mode === "scales" ? " names" : "";
+  return `<div class="row${multi}${names}" data-n="${n}" style="--n:${n}">${prompts.map(tile).join("")}</div>`;
 }
 
 function render(): void {
@@ -193,8 +198,7 @@ function render(): void {
   fitRow();
 }
 
-/** Portrait tablets stack the prompts two to a row (see .row in CSS), which suits a tall
-    screen. On a squarer one the stacked rows can push the page past the screen: then the
+/** Portrait tablets stack the prompts (see .row in CSS), which suits a tall screen. On a squarer one the stacked rows can push the page past the screen: then the
     row goes back across, as in landscape, so the practice screen never scrolls for it. */
 function fitRow(): void {
   const r = els.card.querySelector<HTMLElement>(".row");
