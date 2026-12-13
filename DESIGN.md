@@ -63,6 +63,7 @@ Icons replace words only where they cut clutter and the meaning is plain.
 - Spacing: `--space-1` 4 · `--space-2` 8 · `--space-3` 12 · `--space-4` 16 · `--space-6` 24 · `--space-8` 32 · `--space-12` 48 · `--space-18` 72.
 - Rules: `--rule-heavy` 3px (the frame, selection underlines), `--rule-light` 1px (inner rule, control borders, hairlines).
 - Radius: `--radius-0` everywhere, `--radius-1` (2px) on chips only, `--radius-round` for octave dots.
+- Full-height layout uses `100%`, never `dvh` or `vh`: those can differ from the height the page scrolls in, and the practice screen then scrolls with nothing more to show.
 - Touch targets are at least `--space-12`. Next is at least `--space-18` tall.
 
 ## The parts, and where they live

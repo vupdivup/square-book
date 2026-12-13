@@ -94,6 +94,14 @@
   box-sizing: border-box;
 }
 
+/* Full height comes from percentages, not dvh. dvh follows the browser and system bars, and
+   can disagree with the height the page scrolls in (after a tall prompt is scrolled, or when
+   an installed app launches): the frame then stretched and the page scrolled for nothing. */
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
   font-size: 16px;
@@ -143,7 +151,7 @@ button {
 }
 
 .app {
-  min-height: 100dvh;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   max-width: 960px;
@@ -961,7 +969,7 @@ button {
   inset: auto 0 0;
   width: 100%;
   max-width: 960px;
-  max-height: 80dvh;
+  max-height: 80%;
   margin: 0 auto;
   padding: 0;
   border: 0;
@@ -991,7 +999,7 @@ button {
   .filter-sheet {
     inset: 0 0 0 auto;
     width: var(--panel);
-    height: 100dvh;
+    height: 100%;
     max-height: none;
     margin: 0;
     border-top: 0;

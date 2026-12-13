@@ -205,7 +205,7 @@ function fitRow(): void {
 }
 
 let fitPending = false;
-window.addEventListener("resize", () => {
+function refit(): void {
   if (fitPending) return;
   fitPending = true;
   requestAnimationFrame(() => {
@@ -213,12 +213,12 @@ window.addEventListener("resize", () => {
     fitFilters(); // first: it changes the height left for the row
     fitRow();
   });
-});
-// Text is measured in the web fonts: check again once they have loaded.
-void document.fonts.ready.then(() => {
-  fitFilters();
-  fitRow();
-});
+}
+window.addEventListener("resize", refit);
+// Text is measured in the web fonts: check again once they have loaded. All are loaded now,
+// since a font otherwise waits for its first use (the italic, for the first subtitle) and
+// would change the layout then. WebKit doesn't reliably report those late loads.
+void Promise.allSettled([...document.fonts].map((font) => font.load())).then(refit);
 
 // ---- Filter sheet ----
 
