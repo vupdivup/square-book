@@ -8,7 +8,7 @@ The full reference, with live component previews, is the Lead Sheet design syste
 
 1. **One figure per screen.** The prompt is hand-lettered, large, in `--ink`, inside the frame. Everything around it is small typed text, mostly in `--ink-muted`.
 2. **Paper and ink.** The colors are `--ground`, `--surface`, `--surface-2`, `--ink` and `--ink-muted`. The one accent, `--stamp`, may appear once per screen at most, as a small mark. The app doesn't use it yet.
-3. **Ruled, not filled.** Structure comes from rules: the frame, hairlines, underlines and the five-line staff. Corners are square. There are no shadows, gradients or blur.
+3. **Ruled, not filled.** Structure comes from rules: the frame, hairlines and underlines. Corners are square. There are no shadows, gradients or blur.
 4. **Hand for content, typewriter for everything else.** Petaluma Script sets prompts, note chips and the brand, which is written on the cover like a fake book's title. Everything else is Courier Prime: buttons, labels, subtitles and filters.
 5. **Quiet by default.** If something isn't the prompt or the Next button, it should be smaller, muted, or both.
 
@@ -21,7 +21,7 @@ There are two themes, chosen by `prefers-color-scheme`. **Paper** (light) is the
 | `--ground` | `#ebe3d1` | `#171612` | Page background |
 | `--surface` | `#f4eee1` | `#211f1b` | The sheet of music, the filter sheet |
 | `--surface-2` | `#e0d6c1` | `#2c2924` | Recessed: chips, pressed outline buttons |
-| `--rule` | `#cbbfa6` | `#3d3932` | Decorative hairlines and the staff. Never the only edge of a control |
+| `--rule` | `#cbbfa6` | `#3d3932` | Decorative hairlines. Never the only edge of a control |
 | `--control-line` | `#7d725f` | `#857c6c` | Borders of controls (3:1 on every surface) |
 | `--ink` | `#1d1b17` | `#ede5d3` | Text, prompts, the frame, selection marks (over 11:1) |
 | `--ink-muted` | `#5c5445` | `#a59c8a` | Labels, subtitles, hints (at least 5.1:1) |
@@ -80,7 +80,7 @@ Icons replace words only where they cut clutter and the meaning is plain.
 | Per row | `.per-row-label`, `.segmented` | A rows icon in place of the label, then the same treatment as the mode tabs. |
 | Next | `.next` | A `--fill` board with a `--rule-light` inner rule inset `--space-2`, echoing the frame. The word, then an arrow. Up to 960px wide it spans the screen under Filters and Per row, nearest the thumb; wider, tablets included, the footer is one row: Per row, Next, then Filters. The keyboard hint shows only with a fine pointer, on its own line below. |
 | Filter sheet button | `.ghost.sheet-button` | A funnel in a `--control-line` box, `--space-12` square, at the head of the filters. At 480px and below the filters need the whole width, so it sits at the end of the Per row line. |
-| Filter sheet | `.filter-sheet`, `.group`, `.options` | Every filter of the mode, titled with the mode's name, with the number of possible prompts opposite. It uses the footer's checkboxes: each filter is a bold heading with its options beneath (some, such as Symmetric, are only here), so a "2/3" in the footer explains itself. After a five-line staff come the keys, marked "In every mode" (six to a row, box above name), and how to spell F♯/G♭, a single choice in the Per row style. Changes redraw the row at once, and everything can be turned off on the way to picking a few. In portrait it rises from the bottom edge, with Done where Next was. In landscape (640px and wider) it is a panel down the right edge with no backdrop tint, and the sheet of music narrows so the prompt stays in view. There is no separate settings screen: what the app draws is set here. |
+| Filter sheet | `.filter-sheet`, `.group`, `.options`, `.choice` | Every filter of the mode, titled with the mode's name, with the number of possible prompts opposite. It uses the footer's checkboxes: each filter is a bold heading with its options beneath (some, such as Symmetric, are only here), so a "2/3" in the footer explains itself. Headings and options share one left edge: bold alone marks a heading, and a `--rule` hairline parts the groups. Options sit in two even columns (four on portrait tablets), fewer where labels are long. What every mode shares comes last, as ordinary groups: the keys, with the note "In every mode" (four to a row, six on portrait tablets), then the single choices about notation, such as how to spell F♯/G♭, each its own group in the Per row style (`.choice`, listed in `NOTATION_CHOICES` in `modes.ts`). Changes redraw the row at once, and everything can be turned off on the way to picking a few. In portrait it rises from the bottom edge, with Done where Next was. In landscape (640px and wider) it is a panel down the right edge with no backdrop tint, and the sheet of music narrows so the prompt stays in view. There is no separate settings screen: what the app draws is set here. |
 
 ## Motion
 

@@ -77,6 +77,29 @@ export const KEYS_FILTER: Filter = {
   note: "In every mode",
 };
 
+/** The settings that hold one value out of a few. */
+export type ChoiceSetting = "sixPref";
+
+/** A single choice that applies in every mode, listed after the keys in the filter sheet. */
+export interface Choice<S extends ChoiceSetting = ChoiceSetting> {
+  setting: S;
+  label: string;
+  options: Option<Settings[S]>[];
+}
+
+/** How notes are written. To add one, add its setting to ChoiceSetting and an entry here. */
+export const NOTATION_CHOICES: Choice[] = [
+  {
+    setting: "sixPref",
+    label: "Spell F♯/G♭ as",
+    options: [
+      { value: "either", label: "Either" },
+      { value: "sharp", label: "F♯, D♯m" },
+      { value: "flat", label: "G♭, E♭m" },
+    ],
+  },
+];
+
 interface ScaleType extends Option<string> {
   /** Which keys' conventional spellings the tonic follows. */
   tonic: KeyMode;
