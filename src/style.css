@@ -533,7 +533,8 @@ button {
   /* Fit the title to the tile width: longer titles get smaller. The ceiling grows
      with the screen's short side, so a tablet on the stand gets a bigger prompt. */
   font-size: clamp(1.5rem, calc(170cqi / var(--chars)), max(6rem, 15vmin));
-  line-height: 1;
+  /* 1 for one line, 1.15 for two, so the "j" of maj7 clears the bass note under it. */
+  line-height: calc(0.85 + 0.15 * var(--lines));
   white-space: pre-line; /* long titles carry their own line break */
   overflow-wrap: anywhere;
 }
@@ -558,7 +559,7 @@ button {
   --title-height: 62cqh;
 }
 
-/* One line: "2nd inv · B♭ bass" is 17 typed characters of 0.6em. */
+/* One line, like "Half-whole". */
 .row.multi .tile:not(:has(> .chips)) > .subtitle {
   font-size: clamp(0.75rem, min(9.4cqi, 20cqh), max(1.1rem, 2.4vmin));
   line-height: 1.2;
