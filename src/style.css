@@ -410,6 +410,7 @@ button {
   top: 0;
   left: 50%;
   transform: translate(-50%, -50%);
+  z-index: 1; /* over the bars */
   max-width: calc(100% - var(--space-8));
   padding: 0 var(--space-3);
   background: var(--surface);
@@ -426,28 +427,57 @@ button {
   }
 }
 
-/* A row of prompts, read left to right. */
+/* A row of prompts, read left to right. A single prompt floats in the frame; several fill
+   it, ruled into bars like a chart. Columns always divide the count, so no bar is empty. */
 .row {
-  --cols: min(var(--n), 4);
+  --cols: 1;
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: clamp(8px, 2vw, 16px);
 }
 
-/* Narrow screens, and portrait ones of any width: two to a row. Four across a portrait
-   tablet left each tile so narrow that titles hit the 1.5rem floor, with the frame's
-   height unused. Stacked rows use that height and let each title fit a wider tile. */
+.row:is([data-n="2"], [data-n="4"]) { --cols: 2; }
+.row:is([data-n="3"], [data-n="6"]) { --cols: 3; }
+.row[data-n="8"] { --cols: 4; }
+
+/* Three names ("B♭ minor") are lettered larger stacked, where the height allows. */
+@media (min-height: 600px) {
+  .row.names[data-n="3"] { --cols: 1; }
+}
+
+/* Narrow screens, and portrait ones of any width: stacked, to use the frame's height and
+   give each title a wider bar. */
 @media (max-width: 640px), (orientation: portrait) {
-  .row {
-    --cols: min(var(--n), 2);
-  }
+  .row:is([data-n="2"], [data-n="3"], .names[data-n="4"]) { --cols: 1; }
+  .row:is([data-n="6"], [data-n="8"]) { --cols: 2; }
+}
+
+/* The smallest phones have no height for four rows. */
+@media (max-width: 640px) and (max-height: 600px) {
+  .row.names[data-n="4"] { --cols: 2; }
 }
 
 /* Unless stacking would make the page scroll (fitRow in main.ts): then back across. */
 @media (min-width: 641px) {
-  .row.across {
-    --cols: min(var(--n), 4);
+  .row.multi.across { --cols: min(var(--n), 4); }
+}
+
+/* The bar lines are the row's ink showing through 1px gaps between the bars. */
+.row.multi {
+  flex: 1;
+  grid-auto-rows: minmax(64px, 1fr);
+  gap: var(--rule-light);
+  background: var(--ink);
+}
+
+/* Bars run right up to the frame's inner rule. */
+.card:has(> .row.multi) {
+  padding: calc(var(--space-2) + var(--rule-light));
+}
+
+@media (max-width: 400px) {
+  .card:has(> .row.multi) {
+    padding: 0;
   }
 }
 
@@ -462,11 +492,26 @@ button {
   min-width: 0;
 }
 
-/* Multi-item rows: numbered, recessed panels. */
+/* Several prompts: numbered bars. */
 .row.multi .tile {
-  background: var(--surface-2);
-  border-radius: var(--radius-0);
-  padding: clamp(28px, 4vw, 36px) 8px clamp(12px, 3vw, 24px);
+  background: var(--surface);
+  padding: var(--space-3) var(--space-1);
+}
+
+/* Size containment lets the title fit the bar's height as well as its width. Bars with
+   chips keep their natural height instead. */
+.row.multi .tile:not(:has(> .chips)) {
+  container-type: size;
+  gap: 6px;
+}
+
+.row.multi .tile:has(> .chips) {
+  gap: 6px;
+  padding: var(--space-4) var(--space-2) var(--space-3);
+}
+
+.row.multi .tile:has(> .chips) > .title {
+  font-size: clamp(1.5rem, calc(170cqi / var(--chars)), 9vmin);
 }
 
 .row.multi .tile::before {
@@ -498,6 +543,26 @@ button {
   font-size: clamp(0.9rem, 6cqi, max(1.1rem, 2.4vmin));
   font-style: italic;
   color: var(--ink-muted);
+}
+
+/* In a bar the title also fits the height, with room left for a subtitle. */
+.row.multi .tile:not(:has(> .chips)) > .title {
+  font-size: clamp(
+    1.5rem,
+    min(calc(170cqi / var(--chars)), calc(var(--title-height, 85cqh) / var(--lines))),
+    max(6rem, 15vmin)
+  );
+}
+
+.row.multi .tile:has(> .subtitle) {
+  --title-height: 62cqh;
+}
+
+/* One line: "2nd inv · B♭ bass" is 17 typed characters of 0.6em. */
+.row.multi .tile:not(:has(> .chips)) > .subtitle {
+  font-size: clamp(0.75rem, min(9.4cqi, 20cqh), max(1.1rem, 2.4vmin));
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* Tile numbers by position (counters don't cross the tiles' size containment). */
@@ -550,13 +615,23 @@ button {
   line-height: 1.4;
 }
 
-.row.multi .chip {
-  background: var(--surface);
-}
-
 .sequence .chip {
   font-size: clamp(1.4rem, 8cqi, max(2.6rem, 5.5vmin));
   padding: 6px 16px;
+}
+
+/* Progressions sharing the frame: tighter chips, so two 12-bar blues stack on a phone. */
+.row.multi .chips {
+  gap: var(--space-1);
+}
+
+.row.multi .chip {
+  padding: 2px var(--space-2);
+  font-size: clamp(0.9rem, 11cqi, max(1.4rem, 5.5vmin));
+}
+
+.row.multi .chips.bars .chip {
+  padding: 2px;
 }
 
 /* Landscape tablets are short. */
