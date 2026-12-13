@@ -1,8 +1,8 @@
 # Design system: Lead Sheet
 
-Tone Jar is styled with **Lead Sheet**, a quiet, vintage system based on the hand-copied jazz fake books of the 1970s. It takes four things from them: a cream cover framed in one heavy black rule, comb binding down the spine, chord changes lettered by a copyist's pen, and typewritten index pages. Everything else is stripped away.
+The Square Book is styled with **Lead Sheet**, a quiet, vintage system based on the hand-copied jazz fake books of the 1970s. It takes four things from them: a cream cover framed in one heavy black rule, comb binding down the spine, chord changes lettered by a copyist's pen, and typewritten index pages. Everything else is stripped away.
 
-The full reference, with live component previews, is the Lead Sheet design system on claude.ai: https://claude.ai/artifact/SGYdNks6TxKVPhMRbUgmJY. This file covers how Tone Jar applies it. The tokens live as CSS custom properties at the top of `src/style.css`, so use those instead of hard-coded values.
+The full reference, with live component previews, is the Lead Sheet design system on claude.ai: https://claude.ai/artifact/SGYdNks6TxKVPhMRbUgmJY. This file covers how The Square Book applies it. The tokens live as CSS custom properties at the top of `src/style.css`, so use those instead of hard-coded values.
 
 ## Principles
 

@@ -1,4 +1,4 @@
-<!-- Tone Jar: a bound fake-book page, full bleed with no frame, like the home-screen icon. Comb
+<!-- The Square Book: a bound fake-book page, full bleed with no frame, like the home-screen icon. Comb
      slots along the left, Phosphor's music-note (Fill weight, MIT) on the page. The marks are the
      icon-launcher.svg layout scaled up to fill the tile, since tabs don't crop to a safe zone.
      Paper colors, switching to Night in a dark color scheme. Rasterizers ignore the media query,

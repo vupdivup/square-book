@@ -1,4 +1,4 @@
-/* Tone Jar in the Lead Sheet design system: paper and ink, a cover frame, comb binding,
+/* The Square Book in the Lead Sheet design system: paper and ink, a cover frame, comb binding,
    hand-lettered prompts and typewritten everything else. Tokens mirror Lead Sheet's tokens.json. */
 
 @font-face {
@@ -177,7 +177,7 @@ button {
 .brand {
   position: relative;
   margin: 0;
-  padding-bottom: 6px;
+  padding-bottom: 10px;
   white-space: nowrap;
   font-family: var(--font-hand);
   font-size: 40px;

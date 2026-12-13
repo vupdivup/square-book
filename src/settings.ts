@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   counts: { keys: 4, scales: 2, chords: 4, progressions: 1, solfege: 5 },
 };
 
+// Keeps the app's former name, so existing settings survive the rename.
 const STORAGE_KEY = "tone-jar:settings:v1";
 
 export function loadSettings(): Settings {
