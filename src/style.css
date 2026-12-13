@@ -878,6 +878,28 @@ button {
     width: 18px;
     height: 18px;
   }
+
+  /* One line of filters: the dash alone says "partly on" (the sheet shows which), and a
+     long label gives way to its short one. */
+  .filters .part {
+    display: none;
+  }
+
+  .filters .filter[data-short] > span {
+    display: none;
+  }
+
+  .filters .filter[data-short]::after {
+    content: attr(data-short);
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+/* The narrowest phones: a little slack, so Scales still holds one line. */
+@media (max-width: 374px) {
+  .filters .filter {
+    padding: 0 var(--space-1);
+  }
 }
 
 /* When one line can't hold the filters (fitFilters in main.ts): two to a row, with the

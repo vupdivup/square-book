@@ -32,6 +32,8 @@ export interface Option<V> {
 export interface Filter {
   setting: ArraySetting;
   label: string;
+  /** Shown in the footer on phones, where the full label would push the filters onto a second line. */
+  shortLabel?: string;
   options: Option<string | number>[];
   /** Only in the filter sheet, not in the footer. */
   sheetOnly?: boolean;
@@ -205,7 +207,7 @@ const scalesMode: Mode = {
       // Under a "Minor" heading, plain minor needs its full name.
       options: SCALE_TYPES.filter((o) => o.value !== "major").map((o) => (o.value === "minor" ? { ...o, label: "Natural" } : o)),
     },
-    { setting: "scaleTypes", label: "Pentatonic", options: PENTATONICS },
+    { setting: "scaleTypes", label: "Pentatonic", shortLabel: "Penta", options: PENTATONICS },
     { setting: "scaleTypes", label: "Modes", options: CHURCH_MODE_OPTIONS },
     { setting: "scaleTypes", label: "Symmetric", options: SYMMETRIC_SCALES, sheetOnly: true },
   ],
