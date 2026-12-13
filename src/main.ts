@@ -118,14 +118,16 @@ function renderFilters(): void {
     .map((f, i) => {
       if (f.sheetOnly) return "";
       const locked = filterLocked(settings, mode, f) ? `aria-disabled="true" title="At least one must stay on"` : "";
-      return checkBox(f, "filter", `data-filter="${i}" ${locked}`);
+      const name = f.shortLabel ? `aria-label="${esc(f.label)}" data-short="${esc(f.shortLabel)}"` : "";
+      return checkBox(f, "filter", `data-filter="${i}" ${name} ${locked}`);
     })
     .join("");
   fitFilters();
 }
 
 /** Puts the filters two by two when one line can't hold them. Measured with every count
-    showing, the widest the row gets, so tapping a filter never changes the layout. */
+    showing (phones hide them), the widest the row gets, so tapping a filter never changes
+    the layout. */
 function fitFilters(): void {
   const { filters } = modeById(settings.mode);
   const buttons = [...els.filters.querySelectorAll<HTMLElement>("[data-filter]")];
