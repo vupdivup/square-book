@@ -28,6 +28,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Not implied by autoUpdate with a script registration: without these a new version waits
+        // until every tab and the installed app are closed, and refreshing keeps the old one.
+        skipWaiting: true,
+        clientsClaim: true,
         // Precache the whole app so it works offline after the first visit.
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
       },
