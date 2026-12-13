@@ -158,26 +158,33 @@ interface Template {
   id: string;
   label: string;
   mode: KeyMode;
+  /** Shown under the key, when the progression has a name beyond its numerals. */
+  name?: string;
   numerals: string[];
 }
 
 const TEMPLATES: Template[] = [
   { id: "I-IV-V-I", label: "I–IV–V–I", mode: "major", numerals: ["I", "IV", "V", "I"] },
-  { id: "ii-V-I", label: "ii–V–I (jazz)", mode: "major", numerals: ["ii7", "V7", "Imaj7"] },
-  { id: "I-V-vi-IV", label: "I–V–vi–IV (pop)", mode: "major", numerals: ["I", "V", "vi", "IV"] },
-  { id: "I-vi-IV-V", label: "I–vi–IV–V (50s)", mode: "major", numerals: ["I", "vi", "IV", "V"] },
+  { id: "ii-V-I", label: "ii–V–I (jazz)", mode: "major", name: "Jazz", numerals: ["ii7", "V7", "Imaj7"] },
+  { id: "I-V-vi-IV", label: "I–V–vi–IV (pop)", mode: "major", name: "Pop", numerals: ["I", "V", "vi", "IV"] },
+  { id: "I-vi-IV-V", label: "I–vi–IV–V (50s)", mode: "major", name: "50s", numerals: ["I", "vi", "IV", "V"] },
   { id: "vi-IV-I-V", label: "vi–IV–I–V", mode: "major", numerals: ["vi", "IV", "I", "V"] },
   {
-    id: "blues", label: "12-bar blues", mode: "major",
+    id: "blues", label: "12-bar blues", mode: "major", name: "12-bar blues",
     numerals: ["I7", "I7", "I7", "I7", "IV7", "IV7", "I7", "I7", "V7", "IV7", "I7", "V7"],
   },
   { id: "i-iv-V-i", label: "i–iv–V–i", mode: "minor", numerals: ["i", "iv", "V", "i"] },
   { id: "minor-ii-V-i", label: "Minor ii–V–i", mode: "minor", numerals: ["IIm7b5", "V7", "i"] },
   { id: "i-bVI-bIII-bVII", label: "i–♭VI–♭III–♭VII", mode: "minor", numerals: ["i", "bVI", "bIII", "bVII"] },
-  { id: "andalusian", label: "Andalusian i–♭VII–♭VI–V", mode: "minor", numerals: ["i", "bVII", "bVI", "V"] },
+  { id: "andalusian", label: "Andalusian i–♭VII–♭VI–V", mode: "minor", name: "Andalusian", numerals: ["i", "bVII", "bVI", "V"] },
 ];
 
 const labelOf = <V>(options: Option<V>[], value: V) => options.find((o) => o.value === value)?.label ?? String(value);
+
+/** An inversion as a lead sheet writes it: the chord over its bass note. A long one breaks
+    before the slash, so it can be lettered larger. */
+const slashChord = (symbol: string, bass: string) =>
+  `${symbol}${symbol.length + bass.length + 1 > 6 ? "\n" : ""}/${bass}`;
 
 // ---- Modes ----
 
@@ -245,12 +252,7 @@ const chordsMode: Mode = {
     const [chroma, quality, inversion] = id.split("|");
     const inv = Number(inversion);
     const chord = spellChord(Number(chroma), quality, rng);
-    const voiced = invert(chord.notes, inv).map(fmtNote);
-    return {
-      kind: "Chord",
-      title: chord.symbol,
-      subtitle: inv === 0 ? "Root position" : `${labelOf(INVERSIONS, inv).replace(" (7ths)", "")} inv · ${voiced[0]} bass`,
-    };
+    return { kind: "Chord", title: inv === 0 ? chord.symbol : slashChord(chord.symbol, fmtNote(invert(chord.notes, inv)[0])) };
   },
 };
 
@@ -270,7 +272,7 @@ const progressionsMode: Mode = {
     return {
       kind: "Progression",
       title: fmtKey(tonic, template.mode),
-      subtitle: template.label,
+      subtitle: template.name,
       sequence: chips(template.numerals.map(fmtNumeral)),
     };
   },

@@ -220,6 +220,21 @@ describe("modes", () => {
     expect(pool.map((id) => chords.render(id, settings).title)).toEqual(["Csus2", "Csus4", "C6", "Cm6"]);
   });
 
+  it("writes inversions as slash chords and leaves root position unmarked", () => {
+    const chords = MODES.find((m) => m.id === "chords")!;
+    const render = (id: string) => chords.render(id, DEFAULT_SETTINGS);
+    expect(render("2|7|0")).toEqual({ kind: "Chord", title: "D7" });
+    expect(render("2|7|2")).toEqual({ kind: "Chord", title: "D7/A" });
+    expect(render("0|mM7|1").title).toBe("Cm(maj7)\n/E♭");
+  });
+
+  it("subtitles a progression with its name, not its numerals", () => {
+    const progressions = MODES.find((m) => m.id === "progressions")!;
+    const render = (id: string) => progressions.render(id, DEFAULT_SETTINGS);
+    expect(render("0|I-IV-V-I").subtitle).toBeUndefined();
+    expect(render("0|I-V-vi-IV").subtitle).toBe("Pop");
+  });
+
   it("only offers 3rd inversions for seventh chords", () => {
     const chords = MODES.find((m) => m.id === "chords")!;
     const pool = chords.pool(DEFAULT_SETTINGS);
