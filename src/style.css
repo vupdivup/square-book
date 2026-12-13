@@ -1117,7 +1117,7 @@ button {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-2) var(--edge-right) var(--space-4) var(--edge-left);
+  padding: 0 var(--edge-right) var(--space-2) var(--edge-left);
 }
 
 .filter-sheet-foot {
@@ -1130,16 +1130,14 @@ button {
   min-height: var(--space-12);
 }
 
-/* A five-line staff between the mode's filters and the keys. */
+/* Groups share one left edge: a hairline parts them, and only bold marks a heading. */
+.group {
+  padding: var(--space-2) 0;
+}
+
+.group + .group,
 .filter-sheet-body section + section {
-  margin-top: var(--space-4);
-  padding-top: calc(var(--space-1) * 4 + var(--rule-light) * 5 + var(--space-2));
-  background: repeating-linear-gradient(
-      to bottom,
-      var(--rule) 0 var(--rule-light),
-      transparent var(--rule-light) calc(var(--rule-light) + var(--space-1))
-    )
-    top / 100% calc(var(--space-1) * 4 + var(--rule-light) * 5) no-repeat;
+  border-top: var(--rule-light) solid var(--rule);
 }
 
 .group-head {
@@ -1160,45 +1158,61 @@ button {
   font-weight: 700;
 }
 
-/* Options line up under their heading's word, in as many columns as the longest allows. */
+/* Two even columns, or fewer where the longest label needs more room. */
 .options {
+  --cols: 2;
+  --gap: var(--space-2);
+  --label: var(--chars);
+  --box: 28px; /* the check box and its gap */
+  --even: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols) - 0.5px);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--chars) * 1ch + 36px)), 1fr));
-  column-gap: var(--space-3);
-  padding-left: 28px;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(var(--label) * 1ch + var(--box), var(--even))), 1fr)
+  );
+  column-gap: var(--gap);
 }
 
-/* Portrait tablets have room to line the columns up across the groups too. */
+.group.keys .options {
+  --cols: 4;
+  --gap: var(--space-1);
+}
+
+/* Portrait tablets: four columns, lined up across the mode's groups. Long labels take two. */
 @media (orientation: portrait) and (min-width: 700px) {
+  .filter-sheet {
+    max-height: 85%;
+  }
+
   .options {
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--section-chars) * 1ch + 36px), 1fr));
+    --cols: 4;
+    --label: var(--section-chars, var(--chars));
+    --box: 32px;
+  }
+
+  .options.wide {
+    --cols: 2;
+    --label: var(--chars);
+  }
+
+  .group.keys .options {
+    --cols: 6;
   }
 }
 
-/* The twelve keys keep two rows of six, with the box over the name. */
-.group.keys .options {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  column-gap: 0;
-  padding-left: 0;
-}
-
-.group.keys .options .filter {
-  flex-direction: column;
-  justify-content: center;
-  min-height: 56px;
-  font-size: 14px;
-}
-
-.spelling {
+.choice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   column-gap: var(--space-4);
-  margin-top: var(--space-2);
 }
 
-.spelling .segmented button {
+.choice-label {
+  font-weight: 700;
+}
+
+.choice .segmented button {
   flex: 0 1 auto;
   padding: 0 var(--space-2);
   white-space: nowrap;

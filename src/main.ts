@@ -1,8 +1,8 @@
 import "./style.css";
 import { icon, MODE_ICONS } from "./icons";
 import {
-  filterCount, filterLocked, filterState, KEYS_FILTER, MODES, modeById, toggleFilter,
-  type Chip, type Filter, type Prompt,
+  filterCount, filterLocked, filterState, KEYS_FILTER, MODES, modeById, NOTATION_CHOICES, toggleFilter,
+  type Chip, type Choice, type Filter, type Prompt,
 } from "./modes";
 import { ShuffleBag } from "./random";
 import {
@@ -226,27 +226,35 @@ void Promise.allSettled([...document.fonts].map((font) => font.load())).then(ref
 
 // ---- Filter sheet ----
 
-const SPELLINGS: { value: Settings["sixPref"]; label: string }[] = [
-  { value: "either", label: "Either" },
-  { value: "sharp", label: "F♯, D♯m" },
-  { value: "flat", label: "G♭, E♭m" },
-];
-
 /** Everything the sheet can filter in the current mode; data-filter counts through it. */
 const sheetFilters = (): Filter[] => [...modeById(settings.mode).filters, KEYS_FILTER];
 
 const longestLabel = (filters: Filter[]) => Math.max(...filters.flatMap((f) => f.options.map((o) => o.label.length)));
 
+/** Labels longer than this get wider columns than the other groups (see .options.wide). */
+const WIDE_LABEL = 16;
+
 /** A filter as a heading, over a check box for each of its options if it has several. */
 function filterGroup(f: Filter, i: number): string {
   const chars = longestLabel([f]);
   const options = f.options.length === 1 ? "" : `
-    <div class="options" style="--chars:${chars}">${f.options
+    <div class="options${chars > WIDE_LABEL ? " wide" : ""}" style="--chars:${chars}">${f.options
       .map((o, j) => checkBox({ ...f, label: o.label, options: [o] }, "filter", `data-filter="${i}" data-option="${j}"`))
       .join("")}</div>`;
   return `
     <div class="group ${f.setting}" role="group" aria-label="${esc(f.label)}">
       <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}${f.note ? `<span class="note">${esc(f.note)}</span>` : ""}</div>${options}
+    </div>`;
+}
+
+/** A single choice: its name, then its options in the Per row style. */
+function choiceGroup(c: Choice, i: number): string {
+  return `
+    <div class="group choice" role="group" aria-label="${esc(c.label)}">
+      <span class="choice-label">${esc(c.label)}</span>
+      <div class="segmented">${c.options.map(
+        (o, j) => `<button type="button" data-choice="${i}" data-option="${j}" aria-pressed="${o.value === settings[c.setting]}">${esc(o.label)}</button>`,
+      ).join("")}</div>
     </div>`;
 }
 
@@ -257,25 +265,22 @@ function renderSheet(): void {
   const n = mode.pool(settings).length;
   // Redrawing replaces the buttons: keep the keyboard's place.
   const focused = document.activeElement as HTMLElement | null;
-  const { filter, option, spelling } = (els.sheetBody.contains(focused) && focused?.dataset) || {};
+  const { filter, option, choice } = (els.sheetBody.contains(focused) && focused?.dataset) || {};
 
   els.sheetTitle.textContent = mode.label;
   els.poolSize.textContent = n === 0 ? "Nothing to draw" : n === 1 ? "1 prompt" : `${n} prompts`;
+  // The columns line up across the groups, apart from any with long labels.
+  const sectionChars = Math.max(0, ...mode.filters.map((f) => longestLabel([f])).filter((n) => n <= WIDE_LABEL));
   const own = filters.slice(0, last).map((f, i) => filterGroup(f, i)).join("");
   els.sheetBody.innerHTML = `
-    ${own && `<section style="--section-chars:${longestLabel(mode.filters)}">${own}</section>`}
+    ${own && `<section style="--section-chars:${sectionChars}">${own}</section>`}
     <section>
       ${filterGroup(KEYS_FILTER, last)}
-      <div class="spelling" role="group" aria-labelledby="spelling-label">
-        <span id="spelling-label">Spell F♯/G♭ as</span>
-        <div class="segmented">${SPELLINGS.map(
-          (s) => `<button type="button" data-spelling="${s.value}" aria-pressed="${s.value === settings.sixPref}">${esc(s.label)}</button>`,
-        ).join("")}</div>
-      </div>
+      ${NOTATION_CHOICES.map(choiceGroup).join("")}
     </section>`;
 
-  const again = spelling
-    ? `[data-spelling="${spelling}"]`
+  const again = choice
+    ? `[data-choice="${choice}"][data-option="${option}"]`
     : filter && `[data-filter="${filter}"]${option ? `[data-option="${option}"]` : ":not([data-option])"}`;
   if (again) els.sheetBody.querySelector<HTMLElement>(again)?.focus({ preventScroll: true });
 }
@@ -363,9 +368,10 @@ els.sheet.addEventListener("click", (e) => {
 els.sheetBody.addEventListener("click", (e) => {
   const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!button) return;
-  const { filter, option, spelling } = button.dataset;
-  if (spelling) {
-    settings.sixPref = spelling as Settings["sixPref"];
+  const { filter, option, choice } = button.dataset;
+  if (choice) {
+    const c = NOTATION_CHOICES[Number(choice)];
+    Object.assign(settings, { [c.setting]: c.options[Number(option)].value });
   } else {
     const f = sheetFilters()[Number(filter)];
     const target = option ? { ...f, options: [f.options[Number(option)]] } : f;
