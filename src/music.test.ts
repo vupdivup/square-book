@@ -111,7 +111,7 @@ describe("progressions", () => {
 });
 
 describe("solfege", () => {
-  it("starts and ends on do, stays in range, never repeats a note", () => {
+  it("starts and ends on the tonic, stays in range, never repeats a note", () => {
     const rng = seeded(42);
     for (let i = 0; i < 500; i++) {
       const length = 3 + (i % 6);
@@ -129,9 +129,17 @@ describe("solfege", () => {
   });
 
   it("names syllables with octaves", () => {
-    expect(solfegeSyllable(-3)).toEqual({ syllable: "sol", octave: -1 });
-    expect(solfegeSyllable(7)).toEqual({ syllable: "do", octave: 1 });
-    expect(solfegeSyllable(2)).toEqual({ syllable: "mi", octave: 0 });
+    expect(solfegeSyllable(-3, "major")).toEqual({ syllable: "sol", octave: -1 });
+    expect(solfegeSyllable(7, "major")).toEqual({ syllable: "do", octave: 1 });
+    expect(solfegeSyllable(2, "major")).toEqual({ syllable: "mi", octave: 0 });
+  });
+
+  it("is la-based in minor, with octaves counted from la", () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map((p) => solfegeSyllable(p, "minor").syllable))
+      .toEqual(["la", "ti", "do", "re", "mi", "fa", "sol"]);
+    expect(solfegeSyllable(-3, "minor")).toEqual({ syllable: "mi", octave: -1 });
+    expect(solfegeSyllable(6, "minor")).toEqual({ syllable: "sol", octave: 0 });
+    expect(solfegeSyllable(7, "minor")).toEqual({ syllable: "la", octave: 1 });
   });
 });
 
@@ -233,6 +241,27 @@ describe("modes", () => {
     const render = (id: string) => progressions.render(id, DEFAULT_SETTINGS);
     expect(render("0|I-IV-V-I").subtitle).toBeUndefined();
     expect(render("0|I-V-vi-IV").subtitle).toBe("Pop");
+  });
+
+  it("writes a minor 12-bar blues in twelve bars", () => {
+    const progressions = MODES.find((m) => m.id === "progressions")!;
+    const prompt = progressions.render("9|minor-blues", DEFAULT_SETTINGS);
+    expect(prompt).toMatchObject({ title: "A minor", subtitle: "12-bar blues" });
+    expect(prompt.sequence!.map((c) => c.text))
+      .toEqual(["i7", "i7", "i7", "i7", "iv7", "iv7", "i7", "i7", "♭VI7", "V7", "i7", "V7"]);
+  });
+
+  it("draws solfege in major and minor keys", () => {
+    const solfege = MODES.find((m) => m.id === "solfege")!;
+    expect(solfege.pool(DEFAULT_SETTINGS)).toHaveLength(12 * 2);
+    expect(solfege.pool({ ...DEFAULT_SETTINGS, keys: [9], solfegeModes: ["minor"] })).toEqual(["9|minor"]);
+    const minor = solfege.render("9|minor", DEFAULT_SETTINGS);
+    expect(minor).toMatchObject({ title: "A minor", subtitle: "La = A" });
+    expect(minor.sequence![0]).toEqual({ text: "la", octave: 0 });
+    expect(minor.sequence!.at(-1)).toEqual({ text: "la", octave: 0 });
+    const major = solfege.render("9|major", DEFAULT_SETTINGS);
+    expect(major).toMatchObject({ title: "A major", subtitle: "Do = A" });
+    expect(major.sequence![0]).toEqual({ text: "do", octave: 0 });
   });
 
   it("only offers 3rd inversions for seventh chords", () => {
