@@ -4,6 +4,8 @@ import { pick, type Rng } from "./random";
 export type KeyMode = "major" | "minor";
 /** How to spell the two keys with six accidentals (F♯/G♭ major, D♯/E♭ minor). */
 export type SixPref = "sharp" | "flat" | "either";
+/** German names call B "H" and B♭ "B". Only display text uses them: note data stays English. */
+export type NoteNames = "english" | "german";
 
 export const PITCH_LABELS = [
   "C", "C♯/D♭", "D", "D♯/E♭", "E", "F", "F♯/G♭", "G", "G♯/A♭", "A", "A♯/B♭", "B",
@@ -62,13 +64,18 @@ export function modeTonic(chroma: number, mode: ChurchMode, pref: SixPref, rng: 
   return pick([sharp, flat], rng);
 }
 
-/** "Bb" → "B♭", "F##" → "F♯♯". */
-export function fmtNote(name: string): string {
-  return name.charAt(0) + name.slice(1).replace(/#/g, "♯").replace(/b/g, "♭");
+/**
+ * "Bb" → "B♭", "F##" → "F♯♯". In German, "B" → "H" and "Bb" → "B"; every other B keeps its
+ * accidentals on the H ("Bbb" → "H♭♭"), because "B♭" would read as the English note.
+ */
+export function fmtNote(name: string, names: NoteNames = "english"): string {
+  if (names === "german" && name === "Bb") return "B";
+  const letter = name.charAt(0);
+  return (names === "german" && letter === "B" ? "H" : letter) + name.slice(1).replace(/#/g, "♯").replace(/b/g, "♭");
 }
 
-export function fmtKey(tonic: string, mode: KeyMode): string {
-  return `${fmtNote(tonic)} ${mode}`;
+export function fmtKey(tonic: string, mode: KeyMode, names?: NoteNames): string {
+  return `${fmtNote(tonic, names)} ${mode}`;
 }
 
 const QUALITY_SYMBOLS: Record<string, string> = {
@@ -86,12 +93,12 @@ const QUALITY_SYMBOLS: Record<string, string> = {
 };
 
 /** Formats a tonal chord symbol such as "Ebm7b5" for display: "E♭m7♭5". */
-export function fmtChord(symbol: string): string {
+export function fmtChord(symbol: string, names?: NoteNames): string {
   const match = /^([A-G][#b]*)(.*)$/.exec(symbol);
   if (!match) return symbol;
   const [, root, quality] = match;
   const suffix = QUALITY_SYMBOLS[quality] ?? quality.replace(/#/g, "♯").replace(/b/g, "♭");
-  return fmtNote(root) + suffix;
+  return fmtNote(root, names) + suffix;
 }
 
 /** Roman numerals as written in templates ("bVII", "IIm7b5") → display ("♭VII", "iiø7"). */
@@ -110,7 +117,7 @@ function accidentals(notes: readonly string[]): number {
  * Picks the root spelling (e.g. C♯ vs D♭) that gives the chord the fewest
  * accidentals, so you get C♯m (C♯ E G♯) rather than D♭m (D♭ F♭ A♭).
  */
-export function spellChord(chroma: number, quality: string, rng: Rng = Math.random) {
+export function spellChord(chroma: number, quality: string, rng: Rng = Math.random, names?: NoteNames) {
   const roots = [...new Set([SHARP_NAMES[chroma], FLAT_NAMES[chroma]])];
   const candidates = roots.map((root) => {
     const notes = Chord.getChord(quality, root).notes;
@@ -118,7 +125,7 @@ export function spellChord(chroma: number, quality: string, rng: Rng = Math.rand
   });
   const best = Math.min(...candidates.map((c) => c.score));
   const { root, notes } = pick(candidates.filter((c) => c.score === best), rng);
-  return { root, notes, symbol: fmtNote(root) + (QUALITY_SYMBOLS[quality] ?? quality) };
+  return { root, notes, symbol: fmtNote(root, names) + (QUALITY_SYMBOLS[quality] ?? quality) };
 }
 
 export function invert<T>(notes: readonly T[], inversion: number): T[] {
