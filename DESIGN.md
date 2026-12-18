@@ -50,8 +50,8 @@ Selection is never a solid fill. A chosen tab or count is bold `--ink` with a `-
 
 Icons replace words only where they cut clutter and the meaning is plain.
 
-- The set is **Phosphor, Light weight** (MIT), from `@phosphor-icons/core`. Its thin line matches Lead Sheet's 1.5px pen line. Don't mix in other sets or weights.
-- `src/icons.ts` imports each icon the app uses as raw SVG, so Vite bundles it and it works offline. Add an icon there, then render it with `icon(name)`.
+- The set is **Phosphor, Light weight** (MIT), self-hosted in `src/icons/` with its license alongside. Only the icons the app uses are there, because the `@phosphor-icons/core` package holds about 9,000 files and slows every install. Its thin line matches Lead Sheet's 1.5px pen line. Don't mix in other sets or weights.
+- `src/icons.ts` imports each icon the app uses as raw SVG, so Vite bundles it and it works offline. To add an icon, copy its Light SVG from [phosphoricons.com](https://phosphoricons.com) into `src/icons/`, import it in `src/icons.ts`, then render it with `icon(name)`.
 - Icons are drawn in `currentColor`, so they follow `--ink`, `--ink-muted` and `--on-fill` in both themes. They are 24px by default (`.icon`), 22px in the tabs and 26px on Next; on portrait tablets the tab icons are 26px and the Per row and filter icons grow with their text.
 - Icons are decorative (`aria-hidden`). The control must still have a name: a visible label, `aria-label`, or visually hidden text (`.visually-hidden`). An icon-only control also gets a `title`.
 - Where an icon appears today: the mode tabs (above the label, hidden on screens shorter than 500px), Per row (a rows icon in place of the label), the filter sheet button (a funnel), the filter checkboxes (`square`, `check-square`, `minus-square`, 20px, 18px at 480px and below) and Next (arrow after the word). The mode tabs keep their labels, because an icon alone can't say "Solfege".
