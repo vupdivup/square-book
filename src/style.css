@@ -57,6 +57,7 @@
   --rule-heavy: 3px;
   --rule-light: 1px;
   --opacity-quiet: 0.55;
+  --page: 1200px; /* the widest the app gets */
 
   --font-hand: "Petaluma Script", "Segoe Print", "Bradley Hand", cursive;
   /* Courier Prime has no ♯ or ♭: those fall through to Petaluma. */
@@ -154,7 +155,7 @@ button {
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  max-width: 960px;
+  max-width: var(--page);
   margin: 0 auto;
   padding:
     max(var(--space-3), env(safe-area-inset-top))
@@ -323,11 +324,40 @@ button {
 /* ---- The bound sheet ---- */
 
 .sheet {
+  --fold: 80px;
+  --margin-y: clamp(20px, 3vmin, 32px);
+  /* How far the fold reaches up into the last bar: past the margin, the frame and its inner rule, with a little air. */
+  --fold-reach: calc(var(--fold) - var(--margin-y) - var(--rule-heavy) - var(--space-1));
+  position: relative;
   flex: 1;
   display: grid;
   grid-template-columns: var(--space-8) minmax(0, 1fr);
   background: var(--surface);
   border: var(--rule-light) solid var(--rule);
+  /* A tap anywhere draws the next prompt; tapping fast must not zoom the page. */
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    --fold: 64px;
+  }
+}
+
+@media (max-width: 400px) {
+  .sheet {
+    --fold-reach: calc(var(--fold) - var(--margin-y) - var(--rule-heavy) + var(--space-1)); /* no inner rule */
+  }
+}
+
+/* Short phones: the bars are low, and the whole sheet takes the taps anyway. */
+@media (max-width: 640px) and (max-height: 740px) {
+  .sheet {
+    --fold: var(--space-12);
+  }
 }
 
 /* Comb-binding slots down the spine. */
@@ -357,7 +387,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding: clamp(20px, 3vmin, 32px) clamp(12px, 3vw, 32px);
+  padding: var(--margin-y) clamp(12px, 3vw, 32px);
   min-width: 0;
 }
 
@@ -376,8 +406,6 @@ button {
   border-radius: var(--radius-0);
   padding: clamp(32px, 5vmin, 48px) clamp(16px, 4vw, 40px);
   min-height: 280px;
-  cursor: pointer;
-  user-select: none;
 }
 
 /* The frame's light inner rule, space-2 inside the heavy one. */
@@ -414,7 +442,7 @@ button {
   text-overflow: ellipsis;
 }
 
-/* Short phones: the sheet gives up spare height, so Next stays on screen under two
+/* Short phones: the sheet gives up spare height, so the footer stays on screen with two
    rows of filters. */
 @media (max-width: 640px) and (max-height: 740px) {
   .card {
@@ -507,6 +535,21 @@ button {
 
 .row.multi .tile:has(> .chips) > .title {
   font-size: clamp(1.5rem, calc(170cqi / var(--chars)), 9vmin);
+}
+
+/* The last bar keeps clear of the fold. A title stays level with its neighbors, so it gives
+   up the same height above; chips only need it below. */
+.row.multi .tile:last-child:not(:has(> .chips)) {
+  --title-height: 100cqh;
+  padding-block: var(--fold-reach);
+}
+
+.row.multi .tile:last-child:has(> .subtitle) {
+  --title-height: 70cqh;
+}
+
+.row.multi .tile:last-child:has(> .chips) {
+  padding-block: var(--space-1) var(--fold-reach);
 }
 
 .row.multi .tile::before {
@@ -639,6 +682,20 @@ button {
 
 /* Landscape tablets are short. */
 @media (orientation: landscape) and (min-width: 900px) and (max-height: 1100px) {
+  /* Six or eight progressions: two rows of 12-bar blues must fit the height. */
+  .row.multi:is([data-n="6"], [data-n="8"]) .tile:has(> .chips) > .title {
+    font-size: clamp(1.5rem, calc(170cqi / var(--chars)), 7.5vmin);
+  }
+
+  .row.multi:is([data-n="6"], [data-n="8"]) .chips .chip {
+    font-size: clamp(0.85rem, 10cqi, 3.2vmin);
+  }
+
+  /* There is no height to spare under the chips, so they clear the fold sideways. */
+  .row.multi:is([data-n="6"], [data-n="8"]) .tile:last-child:has(> .chips) {
+    padding: var(--space-4) var(--fold-reach) var(--space-3) var(--space-2);
+  }
+
   /* A lone 12-bar blues sits beside its key instead of under it. */
   #card > .row:not(.multi) > .tile:has(> .chips.bars) {
     display: grid;
@@ -694,23 +751,71 @@ button {
   bottom: 0.1em;
 }
 
+/* ---- Next: the sheet's bottom corner, folded over like a dog ear ---- */
+
+/* The flap is the black cover board, with the frame's inner rule; the page shows in the gap
+   it leaves. It covers the sheet's own border. */
+.next {
+  position: absolute;
+  right: calc(-1 * var(--rule-light));
+  bottom: calc(-1 * var(--rule-light));
+  z-index: 2; /* over the frame and its bars */
+  width: var(--fold);
+  height: var(--fold);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-fill);
+  touch-action: manipulation;
+}
+
+.fold {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fold-gap {
+  fill: var(--ground);
+}
+
+.fold-flap {
+  fill: var(--fill);
+}
+
+.fold-rule {
+  fill: none;
+  stroke: var(--on-fill);
+  stroke-width: var(--rule-light);
+  vector-effect: non-scaling-stroke;
+  opacity: 0.6;
+}
+
+.next:active .fold-rule {
+  opacity: 1;
+}
+
+.next .icon {
+  position: absolute;
+  top: 19%;
+  left: 19%;
+  width: 28%;
+  height: 28%;
+}
+
 /* ---- Footer controls ---- */
 
-/* Wide screens: Per row, Next in the middle, filters on the right; the hint under them. */
+/* Wide screens: one line, Per row on the left and filters on the right. */
 .controls {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  grid-template-areas: "count next filters";
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "count filters";
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-6);
 }
 
 .per-row {
   grid-area: count;
-}
-
-.next {
-  grid-area: next;
 }
 
 .filter-bar {
@@ -718,73 +823,27 @@ button {
   justify-self: end;
 }
 
-.hint {
-  grid-column: 1 / -1;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-muted);
-  text-align: center;
-}
-
-/* Next: a black cover board with the frame's inner rule. */
-.next {
-  position: relative;
-  min-height: var(--space-18);
-  background: var(--fill);
-  color: var(--on-fill);
-  border: 0;
-  border-radius: var(--radius-0);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: 0 40px;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.next .icon {
-  width: 26px;
-  height: 26px;
-}
-
-.next::before {
-  content: "";
-  position: absolute;
-  inset: var(--space-2);
-  border: var(--rule-light) solid var(--on-fill);
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-.next:active,
 .primary:active {
   transform: translateY(1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .next:active,
   .primary:active {
     transform: none;
   }
 }
 
-/* The keyboard hint only where a keyboard is likely: a fine pointer on a wide screen.
-   An iPad with a trackpad keyboard counts. */
-@media (max-width: 960px), not (any-pointer: fine) {
-  .hint {
-    display: none;
-  }
-}
-
-/* Narrow screens stack filters, then Per row, over a full-width Next, which stays
-   nearest the thumb. Wider ones, tablets included, keep one row, which saves height
-   in landscape. */
+/* Narrow screens stack filters over Per row. */
 @media (max-width: 960px) {
   .controls {
     grid-template-columns: 1fr;
-    grid-template-areas: "filters" "count" "next";
+    grid-template-areas: "filters" "count";
     justify-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .sheet-button {
+    order: -1;
   }
 
   .per-row,
@@ -895,12 +954,8 @@ button {
   cursor: default;
 }
 
-/* One-row footer: the boxes sit closer, so Chords with a count on every filter fits. */
+/* One-line footer: the boxes sit closer, so Scales with a count on every filter fits. */
 @media (min-width: 961px) {
-  .filter-bar {
-    gap: var(--space-2);
-  }
-
   .filters .filter {
     padding: 0 6px;
   }
@@ -919,8 +974,7 @@ button {
     display: contents;
   }
 
-  .filters,
-  .next {
+  .filters {
     grid-area: auto;
     grid-column: 1 / -1;
   }
@@ -941,10 +995,6 @@ button {
 
   .sheet-button {
     order: 2;
-  }
-
-  .next {
-    order: 3;
   }
 
   .filters .filter {
@@ -992,7 +1042,7 @@ button {
 }
 
 /* Portrait tablets: the stand is further from the eye than a phone in the hand, so the
-   typed controls step up a size. Only up to 960px, where the footer stacks: the one-row
+   typed controls step up a size. Only up to 960px, where the footer stacks: the one-line
    footer of wider screens has no room for them, and tabs and footer stay in step.
    Landscape and squarer windows keep the phone sizes: they are short, and the extra
    height would scroll. */
@@ -1032,13 +1082,13 @@ button {
 
 /* ---- Filter sheet: every filter of the mode, then the keys ---- */
 
-/* Portrait: a sheet from the bottom edge, with Done where Next was. */
+/* Portrait: a sheet from the bottom edge, with Done nearest the thumb. */
 .filter-sheet {
   --edge-left: max(var(--space-4), env(safe-area-inset-left));
   --edge-right: max(var(--space-4), env(safe-area-inset-right));
   inset: auto 0 0;
   width: 100%;
-  max-width: 960px;
+  max-width: var(--page);
   max-height: 80%;
   margin: 0 auto;
   padding: 0;
@@ -1082,7 +1132,7 @@ button {
 
   /* The panel covers this much of the page, less the margin beside a centered .app. */
   .app:has(~ .filter-sheet[open]) .sheet {
-    margin-right: max(0px, var(--panel) - max(0px, (100vw - 960px) / 2));
+    margin-right: max(0px, var(--panel) - max(0px, (100vw - var(--page)) / 2));
   }
 }
 

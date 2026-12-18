@@ -13,6 +13,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 const els = {
   tabs: $<HTMLElement>("tabs"),
+  music: document.querySelector<HTMLElement>(".sheet")!,
   card: $<HTMLElement>("card"),
   filters: $<HTMLElement>("filters"),
   next: $<HTMLButtonElement>("next"),
@@ -110,7 +111,7 @@ function checkBox(f: Filter, className: string, attrs: string): string {
   return `<button type="button" class="${className}" aria-pressed="${pressed}" ${attrs}>${box}<span>${esc(f.label)}</span>${part}</button>`;
 }
 
-/** The mode's high-level filters, under the prompt, after the button that opens them all. */
+/** The mode's high-level filters, under the prompt, beside the button that opens them all. */
 function renderFilters(): void {
   const mode = modeById(settings.mode);
   els.filters.innerHTML = mode.filters
@@ -164,7 +165,8 @@ function chipList(chips: Chip[], className: string): string {
 function tile(p: Prompt): string {
   // --chars and --lines let the title scale to fit its tile (see .title in CSS).
   const lines = p.title.split("\n");
-  const longestLine = Math.max(...lines.map((line) => line.length));
+  // A slash counts double: "Am7/G" is wide for its length, and would break after the slash.
+  const longestLine = Math.max(...lines.map((line) => line.length + (line.includes("/") ? 1 : 0)));
   return `
     <article class="tile" style="--chars:${Math.max(longestLine, 5)};--lines:${lines.length}">
       <p class="title">${esc(p.title)}</p>
@@ -379,9 +381,25 @@ els.filters.addEventListener("click", (e) => {
   if (button) onFilterTapped(Number(button.dataset.filter));
 });
 
-els.card.addEventListener("click", (e) => {
+// The whole sheet of music is a shortcut for Next, its folded corner: the biggest target
+// there is, for a hand that leaves the keys without looking.
+/** A press that moves further than this (px) is a drag or a swipe, not a tap. */
+const TAP_SLOP = 10;
+let pressedAt: { x: number; y: number } | null = null;
+
+els.music.addEventListener("pointerdown", (e) => {
+  pressedAt = { x: e.clientX, y: e.clientY };
+});
+
+els.music.addEventListener("click", (e) => {
+  if (els.next.contains(e.target as Node)) return; // it has its own listener
   const action = (e.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
-  if (action === "filters") openSheet();
+  if (action === "filters") {
+    openSheet();
+    return;
+  }
+  const moved = pressedAt ? Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) : 0;
+  if (current.length && moved <= TAP_SLOP) advance();
 });
 
 function openSheet(): void {
