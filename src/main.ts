@@ -246,6 +246,41 @@ function filterGroup(f: Filter, i: number): string {
     </div>`;
 }
 
+/** A filter with no options of its own to list: in the sheet, it shares a group with its neighbors. */
+const standsAlone = (f: Filter) => f.options.length === 1 && !f.note;
+
+/** Filters that are only a check box each, side by side in one group, in the columns of the options. */
+function filterRow(filters: [Filter, number][], label: string): string {
+  const chars = longestLabel(filters.map(([f]) => f));
+  return `
+    <div class="group row" role="group" aria-label="${esc(label)}">
+      <div class="options" style="--chars:${chars}">${filters
+        .map(([f, i]) => checkBox(f, "filter", `data-filter="${i}"`))
+        .join("")}</div>
+    </div>`;
+}
+
+/** The mode's own filters: each its own group, but runs of lone check boxes share one. */
+function modeGroups(filters: Filter[], label: string): string {
+  const html: string[] = [];
+  let run: [Filter, number][] = [];
+  const flush = () => {
+    if (run.length > 1) html.push(filterRow(run, label));
+    else if (run.length === 1) html.push(filterGroup(...run[0]));
+    run = [];
+  };
+  filters.forEach((f, i) => {
+    if (standsAlone(f)) {
+      run.push([f, i]);
+    } else {
+      flush();
+      html.push(filterGroup(f, i));
+    }
+  });
+  flush();
+  return html.join("");
+}
+
 /** A single choice: its name, then its options in the Per row style. */
 function choiceGroup(c: Choice, i: number): string {
   return `
@@ -270,7 +305,7 @@ function renderSheet(): void {
   els.poolSize.textContent = n === 0 ? "Nothing to draw" : n === 1 ? "1 prompt" : `${n} prompts`;
   // The columns line up across the groups, apart from any with long labels.
   const sectionChars = Math.max(0, ...mode.filters.map((f) => longestLabel([f])).filter((n) => n <= WIDE_LABEL));
-  const own = filters.slice(0, last).map((f, i) => filterGroup(f, i)).join("");
+  const own = modeGroups(filters.slice(0, last), mode.label);
   els.sheetBody.innerHTML = `
     <section style="--section-chars:${sectionChars}">${own}</section>
     <section>
