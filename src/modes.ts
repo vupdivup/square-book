@@ -1,6 +1,6 @@
 import {
   fmtKey, fmtNote, fmtNumeral, invert, isChurchMode, keyTonic, modeTonic, PITCH_LABELS,
-  solfegePattern, solfegeSyllable, spellChord, type KeyMode,
+  solfegePattern, solfegeSyllable, spellChord, type KeyMode, type NoteNames,
 } from "./music";
 import type { Rng } from "./random";
 import type { ModeId, Settings } from "./settings";
@@ -77,8 +77,17 @@ export const KEYS_FILTER: Filter = {
   note: "In every mode",
 };
 
+/** KEYS_FILTER with its labels in the chosen note names, so "B" means the same as in the prompts. */
+export const keysFilter = (names: NoteNames): Filter => ({
+  ...KEYS_FILTER,
+  options: PITCH_LABELS.map((label, value) => ({
+    value,
+    label: label.split("/").map((n) => fmtNote(n.replace("♯", "#").replace("♭", "b"), names)).join("/"),
+  })),
+});
+
 /** The settings that hold one value out of a few. */
-export type ChoiceSetting = "sixPref";
+export type ChoiceSetting = "sixPref" | "noteNames";
 
 /** A single choice that applies in every mode, listed after the keys in the filter sheet. */
 export interface Choice<S extends ChoiceSetting = ChoiceSetting> {
@@ -96,6 +105,14 @@ export const NOTATION_CHOICES: Choice[] = [
       { value: "either", label: "Either" },
       { value: "sharp", label: "F♯, D♯m" },
       { value: "flat", label: "G♭, E♭m" },
+    ],
+  },
+  {
+    setting: "noteNames",
+    label: "Note names",
+    options: [
+      { value: "english", label: "English (B)" },
+      { value: "german", label: "German (H)" },
     ],
   },
 ];
@@ -233,7 +250,7 @@ const keysMode: Mode = {
   render(id, s, rng) {
     const [chroma, mode] = id.split("|");
     const tonic = keyTonic(Number(chroma), mode as KeyMode, s.sixPref, rng);
-    return { kind: "Key", title: fmtKey(tonic, mode as KeyMode) };
+    return { kind: "Key", title: fmtKey(tonic, mode as KeyMode, s.noteNames) };
   },
 };
 
@@ -257,11 +274,11 @@ const scalesMode: Mode = {
     const [chroma, type] = id.split("|");
     if (isChurchMode(type)) {
       const tonic = modeTonic(Number(chroma), type, s.sixPref, rng);
-      return { kind: "Scale", title: `${fmtNote(tonic)} ${labelOf(CHURCH_MODE_OPTIONS, type)}` };
+      return { kind: "Scale", title: `${fmtNote(tonic, s.noteNames)} ${labelOf(CHURCH_MODE_OPTIONS, type)}` };
     }
     const scale = KEYED_SCALES.find((o) => o.value === type)!;
     const tonic = keyTonic(Number(chroma), scale.tonic, s.sixPref, rng);
-    return { kind: "Scale", title: `${fmtNote(tonic)} ${scale.title}`, subtitle: scale.subtitle };
+    return { kind: "Scale", title: `${fmtNote(tonic, s.noteNames)} ${scale.title}`, subtitle: scale.subtitle };
   },
 };
 
@@ -282,11 +299,13 @@ const chordsMode: Mode = {
         s.inversions.filter((inv) => inv < (q.rootOnly ? 1 : q.size)).map((inv) => `${chroma}|${q.value}|${inv}`),
       ),
     ),
-  render(id, _s, rng) {
+  render(id, s, rng) {
     const [chroma, quality, inversion] = id.split("|");
     const inv = Number(inversion);
-    const chord = spellChord(Number(chroma), quality, rng);
-    return { kind: "Chord", title: inv === 0 ? chord.symbol : slashChord(chord.symbol, fmtNote(invert(chord.notes, inv)[0])) };
+    const chord = spellChord(Number(chroma), quality, rng, s.noteNames);
+    if (inv === 0) return { kind: "Chord", title: chord.symbol };
+    const bass = fmtNote(invert(chord.notes, inv)[0], s.noteNames);
+    return { kind: "Chord", title: slashChord(chord.symbol, bass) };
   },
 };
 
@@ -305,7 +324,7 @@ const progressionsMode: Mode = {
     const tonic = keyTonic(Number(chroma), template.mode, s.sixPref, rng);
     return {
       kind: "Progression",
-      title: fmtKey(tonic, template.mode),
+      title: fmtKey(tonic, template.mode, s.noteNames),
       subtitle: template.name,
       sequence: chips(template.numerals.map(fmtNumeral)),
     };
@@ -328,8 +347,8 @@ const solfegeMode: Mode = {
     const positions = solfegePattern(s.counts.solfege, rng);
     return {
       kind: "Solfege",
-      title: fmtKey(tonic, mode),
-      subtitle: `${mode === "major" ? "Do" : "La"} = ${fmtNote(tonic)}`,
+      title: fmtKey(tonic, mode, s.noteNames),
+      subtitle: `${mode === "major" ? "Do" : "La"} = ${fmtNote(tonic, s.noteNames)}`,
       sequence: positions.map((p) => {
         const { syllable, octave } = solfegeSyllable(p, mode);
         return { text: syllable, octave };

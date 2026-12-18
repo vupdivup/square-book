@@ -1,7 +1,7 @@
 import "./style.css";
 import { icon, MODE_ICONS } from "./icons";
 import {
-  filterCount, filterLocked, filterState, KEYS_FILTER, MODES, modeById, NOTATION_CHOICES, toggleFilter,
+  filterCount, filterLocked, filterState, keysFilter, MODES, modeById, NOTATION_CHOICES, toggleFilter,
   type Chip, type Choice, type Filter, type Prompt,
 } from "./modes";
 import { ShuffleBag } from "./random";
@@ -226,7 +226,7 @@ void Promise.allSettled([...document.fonts].map((font) => font.load())).then(ref
 // ---- Filter sheet ----
 
 /** Everything the sheet can filter in the current mode; data-filter counts through it. */
-const sheetFilters = (): Filter[] => [...modeById(settings.mode).filters, KEYS_FILTER];
+const sheetFilters = (): Filter[] => [...modeById(settings.mode).filters, keysFilter(settings.noteNames)];
 
 const longestLabel = (filters: Filter[]) => Math.max(...filters.flatMap((f) => f.options.map((o) => o.label.length)));
 
@@ -309,7 +309,7 @@ function renderSheet(): void {
   els.sheetBody.innerHTML = `
     <section style="--section-chars:${sectionChars}">${own}</section>
     <section>
-      ${filterGroup(KEYS_FILTER, last)}
+      ${filterGroup(filters[last], last)}
       ${NOTATION_CHOICES.map(choiceGroup).join("")}
     </section>`;
 
