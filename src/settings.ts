@@ -1,4 +1,4 @@
-import type { KeyMode, SixPref } from "./music";
+import type { KeyMode, NoteNames, SixPref } from "./music";
 
 export type ModeId = "keys" | "scales" | "chords" | "progressions" | "solfege";
 
@@ -7,6 +7,7 @@ export interface Settings {
   /** Pitch classes (C = 0) that any mode may use. */
   keys: number[];
   sixPref: SixPref;
+  noteNames: NoteNames;
   keyModes: KeyMode[];
   scaleTypes: string[];
   chordQualities: string[];
@@ -32,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: "keys",
   keys: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   sixPref: "either",
+  noteNames: "english",
   keyModes: ["major", "minor"],
   scaleTypes: ["major", "minor", "harmonic minor", "melodic minor", "major pentatonic", "minor pentatonic", "minor blues"],
   chordQualities: ["M", "m", "dim", "aug", "maj7", "7", "m7", "m7b5", "dim7", "mM7"],

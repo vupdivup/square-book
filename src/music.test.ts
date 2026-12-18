@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  fmtChord, fmtNumeral, invert, keySignature, keyTonic, modeTonic, progressionChords, relativeKey,
+  fmtChord, fmtNote, fmtNumeral, invert, keySignature, keyTonic, modeTonic, progressionChords, relativeKey,
   SOLFEGE_HIGH, SOLFEGE_LOW, solfegePattern, solfegeSyllable, spellChord,
 } from "./music";
-import { MODES } from "./modes";
+import { keysFilter, MODES } from "./modes";
 import { ShuffleBag } from "./random";
 import { DEFAULT_SETTINGS } from "./settings";
 
@@ -71,6 +71,35 @@ describe("key spelling", () => {
     expect(keySignature("C", "major")).toEqual([]);
     expect(relativeKey("Eb", "major")).toBe("C minor");
     expect(relativeKey("G#", "minor")).toBe("B major");
+  });
+});
+
+describe("German note names", () => {
+  const german = { ...DEFAULT_SETTINGS, noteNames: "german" as const };
+  const title = (modeId: string, id: string) => MODES.find((m) => m.id === modeId)!.render(id, german).title;
+
+  it("calls B H and B♭ B, and leaves other notes alone", () => {
+    expect(["B", "Bb", "B#", "Bbb", "Eb", "F#"].map((n) => fmtNote(n, "german")))
+      .toEqual(["H", "B", "H♯", "H♭♭", "E♭", "F♯"]);
+    expect(["B", "Bb"].map((n) => fmtNote(n))).toEqual(["B", "B♭"]);
+  });
+
+  it("applies in every mode", () => {
+    expect(title("keys", "11|minor")).toBe("H minor");
+    expect(title("scales", "10|major")).toBe("B major");
+    expect(title("scales", "11|dorian")).toBe("H Dorian");
+    expect(title("chords", "11|m7b5|0")).toBe("Hm7♭5"); // the ♭5 is not a note name
+    expect(fmtChord("Bbm7b5", "german")).toBe("Bm7♭5");
+    expect(title("chords", "7|M|1")).toBe("G/H");
+    expect(title("chords", "0|7|3")).toBe("C7/B");
+    expect(title("progressions", "10|I-IV-V-I")).toBe("B major");
+    const solfege = MODES.find((m) => m.id === "solfege")!;
+    expect(solfege.render("11|major", german)).toMatchObject({ title: "H major", subtitle: "Do = H" });
+  });
+
+  it("relabels the key filter", () => {
+    expect(keysFilter("german").options.slice(9).map((o) => o.label)).toEqual(["A", "A♯/B", "H"]);
+    expect(keysFilter("english").options.slice(9).map((o) => o.label)).toEqual(["A", "A♯/B♭", "B"]);
   });
 });
 
