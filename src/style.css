@@ -1147,9 +1147,13 @@ button {
   text-align: left;
 }
 
+.group-head .filter,
+.group.row .filter {
+  font-weight: 700;
+}
+
 .group-head .filter {
   flex: 1;
-  font-weight: 700;
 }
 
 /* Two even columns, or fewer where the longest label needs more room. */
