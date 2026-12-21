@@ -381,8 +381,8 @@ els.filters.addEventListener("click", (e) => {
   if (button) onFilterTapped(Number(button.dataset.filter));
 });
 
-// The whole sheet of music is a shortcut for Next, its folded corner: the biggest target
-// there is, for a hand that leaves the keys without looking.
+// The whole sheet of music is a shortcut for Next: the biggest target there is, for a hand
+// that leaves the keys without looking.
 /** A press that moves further than this (px) is a drag or a swipe, not a tap. */
 const TAP_SLOP = 10;
 let pressedAt: { x: number; y: number } | null = null;
@@ -392,7 +392,6 @@ els.music.addEventListener("pointerdown", (e) => {
 });
 
 els.music.addEventListener("click", (e) => {
-  if (els.next.contains(e.target as Node)) return; // it has its own listener
   const action = (e.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
   if (action === "filters") {
     openSheet();
