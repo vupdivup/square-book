@@ -16,6 +16,14 @@ Run `npm test` and `npm run typecheck` before you call a change done.
 
 `main` is protected: work on a branch and open a PR, which is squash-merged. GitHub deletes the PR's branch on merge, so there's no remote branch to clean up afterwards.
 
+## README
+
+`README.md` is for developers who land on the repo. Lead with what the app does and why, then how to run it. Keep it casual and brief: plain words, short sentences, no jokes or sales talk. Leave the details to `DESIGN.md` and this file. Only claim what the app does today, and update the README when a change makes it wrong.
+
+## Licenses
+
+The code is MIT (`LICENSE`). Bundled fonts and icons keep their own licenses, stored beside them and copied into `dist/licenses/` by `vite.config.ts`. When you add a font or icon set, add its license file there and to the README.
+
 ## Design guidelines
 
 The app is used at the piano, on a phone or tablet propped on the music stand. Phones and tablets are both primary targets. Its visual language is the Lead Sheet design system: read `DESIGN.md` before changing any UI.

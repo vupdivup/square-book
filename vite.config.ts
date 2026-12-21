@@ -1,10 +1,29 @@
-import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+/** Ships the font and icon licenses with the build, as their terms require. */
+const assetLicenses = (files: Record<string, string>): Plugin => ({
+  name: "asset-licenses",
+  apply: "build",
+  generateBundle() {
+    for (const [name, path] of Object.entries(files)) {
+      this.emitFile({ type: "asset", fileName: `licenses/${name}`, source: readFileSync(new URL(path, import.meta.url)) });
+    }
+  },
+});
 
 export default defineConfig({
   // Served from GitHub Pages at https://vupdivup.github.io/square-book/
   base: "/square-book/",
+  // The licenses of bundled npm packages.
+  build: { license: { fileName: "licenses/packages.md" } },
   plugins: [
+    assetLicenses({
+      "OFL-CourierPrime.txt": "./src/fonts/OFL-CourierPrime.txt",
+      "OFL-Petaluma.txt": "./src/fonts/OFL-Petaluma.txt",
+      "Phosphor-Icons.txt": "./src/icons/LICENSE.txt",
+    }),
     VitePWA({
       // A new service worker activates on its own; the next page load gets the new version.
       registerType: "autoUpdate",
@@ -34,6 +53,8 @@ export default defineConfig({
         clientsClaim: true,
         // Precache the whole app so it works offline after the first visit.
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+        // Let license links open the files, not the app.
+        navigateFallbackDenylist: [/\/licenses\//],
       },
     }),
   ],

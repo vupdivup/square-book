@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Randomized piano practice prompts: keys, scales, chords, progressions and solfege.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
