@@ -1,7 +1,7 @@
 import "./style.css";
 import { icon, MODE_ICONS } from "./icons";
 import {
-  filterCount, filterLocked, filterState, keysFilter, MODES, modeById, NOTATION_CHOICES, toggleFilter,
+  filterCount, filterLocked, filterState, filterSummary, keysFilter, MODES, modeById, NOTATION_CHOICES, toggleFilter,
   type Chip, type Choice, type Filter, type Prompt,
 } from "./modes";
 import { ShuffleBag } from "./random";
@@ -23,6 +23,7 @@ const els = {
   sheetTitle: $<HTMLElement>("filter-sheet-title"),
   sheetBody: $<HTMLElement>("filter-sheet-body"),
   poolSize: $<HTMLElement>("pool-size"),
+  expandAll: $<HTMLButtonElement>("expand-all"),
 };
 
 // Static icons in the page shell; their controls keep text labels for screen readers.
@@ -235,17 +236,45 @@ const longestLabel = (filters: Filter[]) => Math.max(...filters.flatMap((f) => f
 /** Labels longer than this get wider columns than the other groups (see .options.wide). */
 const WIDE_LABEL = 16;
 
+/**
+ * The groups opened in the filter sheet, which start folded. Kept for the session, so the
+ * sheet opens as it was left. The keys are shared by every mode, so they open once for all.
+ */
+const expanded = new Set<string>();
+const groupId = (f: Filter) => (f.setting === "keys" ? "keys" : `${settings.mode}:${f.label}`);
+/** Filters with options of their own to fold away under their heading. */
+const folds = (f: Filter) => f.options.length > 1;
+
 /** A filter as a heading, over a check box for each of its options if it has several. */
 function filterGroup(f: Filter, i: number): string {
+  const note = f.note ? `<p class="note">${esc(f.note)}</p>` : "";
+  if (!folds(f)) {
+    return `
+    <div class="group ${f.setting}" role="group" aria-label="${esc(f.label)}">
+      <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}</div>${note}
+    </div>`;
+  }
+  const open = expanded.has(groupId(f));
   const chars = longestLabel([f]);
-  const options = f.options.length === 1 ? "" : `
-    <div class="options${chars > WIDE_LABEL ? " wide" : ""}" style="--chars:${chars}">${f.options
-      .map((o, j) => checkBox({ ...f, label: o.label, options: [o] }, "filter", `data-filter="${i}" data-option="${j}"`))
-      .join("")}</div>`;
+  const id = `options-${i}`;
+  const summary = open ? "" : filterSummary(settings, f);
   return `
     <div class="group ${f.setting}" role="group" aria-label="${esc(f.label)}">
-      <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}${f.note ? `<span class="note">${esc(f.note)}</span>` : ""}</div>${options}
+      <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}<button type="button" class="fold"
+        data-expand="${i}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(f.label)} options">${icon("caretDown")}</button></div>${note}${
+        summary ? `<p class="summary">${esc(summary)}</p>` : ""}
+      <div class="options${chars > WIDE_LABEL ? " wide" : ""}" id="${id}" style="--chars:${chars}"${open ? "" : " hidden"}>${f.options
+        .map((o, j) => checkBox({ ...f, label: o.label, options: [o] }, "filter", `data-filter="${i}" data-option="${j}"`))
+        .join("")}</div>
     </div>`;
+}
+
+/** Opens or folds every group of the sheet at once. */
+function setAllExpanded(open: boolean): void {
+  for (const f of sheetFilters().filter(folds)) {
+    if (open) expanded.add(groupId(f));
+    else expanded.delete(groupId(f));
+  }
 }
 
 /** A filter with no options of its own to list: in the sheet, it shares a group with its neighbors. */
@@ -301,10 +330,16 @@ function renderSheet(): void {
   const n = mode.pool(settings).length;
   // Redrawing replaces the buttons: keep the keyboard's place.
   const focused = document.activeElement as HTMLElement | null;
-  const { filter, option, choice } = (els.sheetBody.contains(focused) && focused?.dataset) || {};
+  const { filter, option, choice, expand } = (els.sheetBody.contains(focused) && focused?.dataset) || {};
 
   els.sheetTitle.textContent = mode.label;
   els.poolSize.textContent = n === 0 ? "Nothing to draw" : n === 1 ? "1 prompt" : `${n} prompts`;
+  // Only worth a button when there is more than one group to open.
+  const foldable = filters.filter(folds);
+  const allOpen = foldable.every((f) => expanded.has(groupId(f)));
+  els.expandAll.hidden = foldable.length < 2;
+  els.expandAll.textContent = allOpen ? "Collapse all" : "Expand all";
+  els.expandAll.setAttribute("aria-expanded", String(allOpen));
   // The columns line up across the groups, apart from any with long labels.
   const sectionChars = Math.max(0, ...mode.filters.map((f) => longestLabel([f])).filter((n) => n <= WIDE_LABEL));
   const own = modeGroups(filters.slice(0, last), mode.label);
@@ -317,6 +352,8 @@ function renderSheet(): void {
 
   const again = choice
     ? `[data-choice="${choice}"][data-option="${option}"]`
+    : expand
+    ? `[data-expand="${expand}"]`
     : filter && `[data-filter="${filter}"]${option ? `[data-option="${option}"]` : ":not([data-option])"}`;
   if (again) els.sheetBody.querySelector<HTMLElement>(again)?.focus({ preventScroll: true });
 }
@@ -410,6 +447,11 @@ function openSheet(): void {
 els.openSheet.addEventListener("click", openSheet);
 els.sheet.addEventListener("close", fitRow);
 
+els.expandAll.addEventListener("click", () => {
+  setAllExpanded(els.expandAll.getAttribute("aria-expanded") !== "true");
+  renderSheet();
+});
+
 /** Slides the sheet away (.closing in CSS), then closes it. Under reduced motion, or where
     the animation doesn't run, it closes at once. */
 function closeSheet(): void {
@@ -445,7 +487,13 @@ els.sheet.addEventListener("click", (e) => {
 els.sheetBody.addEventListener("click", (e) => {
   const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!button) return;
-  const { filter, option, choice } = button.dataset;
+  const { filter, option, choice, expand } = button.dataset;
+  if (expand) {
+    const id = groupId(sheetFilters()[Number(expand)]);
+    if (!expanded.delete(id)) expanded.add(id);
+    renderSheet();
+    return;
+  }
   if (choice) {
     const c = NOTATION_CHOICES[Number(choice)];
     Object.assign(settings, { [c.setting]: c.options[Number(option)].value });

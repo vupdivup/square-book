@@ -378,6 +378,15 @@ export function filterState(s: Settings, f: Filter): FilterState {
   return n === 0 ? "off" : n === f.options.length ? "on" : "mixed";
 }
 
+/** What a filter has chosen when only some of it is, as the shorter list: "Sus4", or "All but Sus2". */
+export function filterSummary(s: Settings, f: Filter): string {
+  if (filterState(s, f) !== "mixed") return "";
+  const selected = selectedValues(s, f);
+  const on = f.options.filter((o) => selected.includes(o.value)).map((o) => o.label);
+  const off = f.options.filter((o) => !selected.includes(o.value)).map((o) => o.label);
+  return on.length <= off.length ? on.join(", ") : `All but ${off.join(", ")}`;
+}
+
 /** The settings after tapping a filter: "on" clears its options, "off" or "mixed" selects them all. */
 export function toggleFilter(s: Settings, f: Filter): Settings {
   const selected = selectedValues(s, f);

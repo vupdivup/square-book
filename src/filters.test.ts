@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterCount, filterLocked, filterState, KEYS_FILTER, MODES, modeById, toggleFilter } from "./modes";
+import { filterCount, filterLocked, filterState, filterSummary, KEYS_FILTER, MODES, modeById, toggleFilter } from "./modes";
 import { DEFAULT_SETTINGS, type Settings } from "./settings";
 
 const settings = (patch: Partial<Settings> = {}): Settings => ({ ...structuredClone(DEFAULT_SETTINGS), ...patch });
@@ -23,6 +23,15 @@ describe("filters", () => {
     expect(filterState(settings({ scaleTypes: ["major", "dorian"] }), modes)).toBe("mixed");
     expect(filterCount(settings({ scaleTypes: ["major", "dorian"] }), modes)).toBe(1);
     expect(filterState(settings({ scaleTypes: ["dorian", "phrygian", "lydian", "mixolydian", "locrian"] }), modes)).toBe("on");
+  });
+
+  it("sum up a partial choice as the shorter list", () => {
+    const sus = filter("chords", "Sus and 6ths");
+    expect(filterSummary(settings({ chordQualities: ["M", "sus4"] }), sus)).toBe("Sus4");
+    expect(filterSummary(settings({ chordQualities: ["sus2", "sus4"] }), sus)).toBe("Sus2, Sus4");
+    expect(filterSummary(settings({ chordQualities: ["sus4", "6", "m6"] }), sus)).toBe("All but Sus2");
+    expect(filterSummary(settings({ chordQualities: [] }), sus)).toBe("");
+    expect(filterSummary(settings({ chordQualities: ["sus2", "sus4", "6", "m6"] }), sus)).toBe("");
   });
 
   it("covers the pentatonics and blues, on by default", () => {
