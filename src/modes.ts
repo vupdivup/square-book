@@ -74,7 +74,6 @@ export const KEYS_FILTER: Filter = {
   setting: "keys",
   label: "Keys",
   options: PITCH_LABELS.map((label, value) => ({ value, label })),
-  note: "In every mode",
 };
 
 /** KEYS_FILTER with its labels in the chosen note names, so "B" means the same as in the prompts. */
