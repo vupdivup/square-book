@@ -85,6 +85,15 @@ Icons replace words only where they cut clutter and the meaning is plain.
 
 ## Motion
 
-A new prompt cuts in, with no fade. Next and Done press down 1px; under `prefers-reduced-motion`, even that is removed. Outline buttons recess to `--surface-2` while pressed.
+Lead Sheet barely moves, and when it does, it moves like paper: a sheet slides in from its edge and settles, and leaves a little faster than it came. Paper doesn't fade, scale, blur or bounce, so neither does anything here.
+
+- **Only what you summon moves.** The filter sheet slides; practice content never does. A new prompt cuts in, with no fade, because it is read mid-performance and must be there at once.
+- **The prompt never moves on its own.** In landscape the sheet of music narrows for the filter panel in one step, on the tap, and the panel slides into the gap (and the reverse on the way out). Animating the narrowing would make the prompt shrink frame by frame, since its size follows the sheet's width.
+- **Short, and no overshoot.** Coming in takes `--motion-in` (200ms) with `--ease-settle`, a strong slow-down as the paper lands. Leaving takes `--motion-out` (150ms) with `--ease-lift`, which speeds up as it goes. Use these tokens instead of new durations or curves.
+- **The portrait backdrop dims and undims** with the sheet. It is the one fade, like a lamp being turned down.
+- **Reduced motion means none.** Under `prefers-reduced-motion` the sheet cuts in and out, and `closeSheet` in `main.ts` closes it at once.
+- Every way out of the sheet (Done, Escape, the back gesture, a tap on the backdrop) goes through `closeSheet`, which plays `.closing` out and then closes the dialog. Where the browser won't let a page hold up a cancel, the sheet just closes.
+
+Next and Done press down 1px; under `prefers-reduced-motion`, even that is removed. Outline buttons recess to `--surface-2` while pressed.
 
 The browser's own tap highlight (the blue or grey flash on mobile) is turned off app-wide with `-webkit-tap-highlight-color: transparent` on `:root`. Press feedback comes from the controls themselves, in Lead Sheet's own terms. Keyboard focus still shows the `:focus-visible` ink outline.
