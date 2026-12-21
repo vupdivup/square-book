@@ -37,8 +37,6 @@ export interface Filter {
   options: Option<string | number>[];
   /** Only in the filter sheet, not in the footer. */
   sheetOnly?: boolean;
-  /** Typed beside its heading in the filter sheet. */
-  note?: string;
 }
 
 /** The settings that hold a set of chosen options. */
@@ -287,7 +285,7 @@ const chordsMode: Mode = {
   filters: [
     { setting: "chordQualities", label: "Triads", options: QUALITIES.filter((q) => q.size === 3) },
     { setting: "chordQualities", label: "7ths", options: QUALITIES.filter((q) => q.size === 4) },
-    { setting: "chordQualities", label: "Sus and 6ths", options: SUS_AND_SIXTHS, sheetOnly: true, note: "Root position only" },
+    { setting: "chordQualities", label: "Sus and 6ths", options: SUS_AND_SIXTHS, sheetOnly: true },
     { setting: "inversions", label: "Root position", options: INVERSIONS.filter((o) => o.value === 0), sheetOnly: true },
     // Off leaves root position: the inversions are the extra work.
     { setting: "inversions", label: "Inversions", options: INVERSIONS.filter((o) => o.value !== 0) },
@@ -375,15 +373,6 @@ export function filterCount(s: Settings, f: Filter): number {
 export function filterState(s: Settings, f: Filter): FilterState {
   const n = filterCount(s, f);
   return n === 0 ? "off" : n === f.options.length ? "on" : "mixed";
-}
-
-/** What a filter has chosen when only some of it is, as the shorter list: "Sus4", or "All but Sus2". */
-export function filterSummary(s: Settings, f: Filter): string {
-  if (filterState(s, f) !== "mixed") return "";
-  const selected = selectedValues(s, f);
-  const on = f.options.filter((o) => selected.includes(o.value)).map((o) => o.label);
-  const off = f.options.filter((o) => !selected.includes(o.value)).map((o) => o.label);
-  return on.length <= off.length ? on.join(", ") : `All but ${off.join(", ")}`;
 }
 
 /** The settings after tapping a filter: "on" clears its options, "off" or "mixed" selects them all. */
