@@ -411,9 +411,35 @@ function openSheet(): void {
 els.openSheet.addEventListener("click", openSheet);
 els.sheet.addEventListener("close", fitRow);
 
-// Click on the backdrop closes the sheet.
+/** Slides the sheet away (.closing in CSS), then closes it. Under reduced motion, or where
+    the animation doesn't run, it closes at once. */
+function closeSheet(): void {
+  const sheet = els.sheet;
+  if (!sheet.open || sheet.classList.contains("closing")) return;
+  sheet.classList.add("closing");
+  fitRow(); // In landscape the sheet of music takes its width back at once.
+  const done = () => {
+    sheet.classList.remove("closing");
+    sheet.close();
+  };
+  const leaving = sheet.getAnimations().map((a) => a.finished);
+  if (!leaving.length) return done();
+  void Promise.allSettled(leaving).then(done);
+}
+
+// Done, Escape, the back gesture and a click on the backdrop all slide the sheet away.
+els.sheet.querySelector("form")!.addEventListener("submit", (e) => {
+  e.preventDefault();
+  closeSheet();
+});
+els.sheet.addEventListener("cancel", (e) => {
+  // The browser may not let a page hold up a cancel; then the sheet simply closes.
+  if (!e.cancelable) return;
+  e.preventDefault();
+  closeSheet();
+});
 els.sheet.addEventListener("click", (e) => {
-  if (e.target === els.sheet) els.sheet.close();
+  if (e.target === els.sheet) closeSheet();
 });
 
 // Unlike the footer's filters, these can all be turned off, on the way to picking a few.

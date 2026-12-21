@@ -58,6 +58,11 @@
   --rule-light: 1px;
   --opacity-quiet: 0.55;
   --page: 1200px; /* the widest the app gets */
+  /* Motion (see DESIGN.md): paper slides in and settles, and leaves a little faster. */
+  --motion-in: 200ms;
+  --motion-out: 150ms;
+  --ease-settle: cubic-bezier(0.2, 0, 0, 1);
+  --ease-lift: cubic-bezier(0.4, 0, 1, 1);
 
   --font-hand: "Petaluma Script", "Segoe Print", "Bradley Hand", cursive;
   /* Courier Prime has no ♯ or ♭: those fall through to Petaluma. */
@@ -831,6 +836,11 @@ button {
   .primary:active {
     transform: none;
   }
+
+  .filter-sheet[open],
+  .filter-sheet[open]::backdrop {
+    animation: none;
+  }
 }
 
 /* Narrow screens stack filters over Per row. */
@@ -1103,10 +1113,48 @@ button {
 .filter-sheet[open] {
   display: flex;
   flex-direction: column;
+  animation: sheet-rise var(--motion-in) var(--ease-settle);
 }
 
 .filter-sheet::backdrop {
   background: var(--backdrop);
+}
+
+.filter-sheet[open]::backdrop {
+  animation: dim var(--motion-in) var(--ease-settle);
+}
+
+/* Closing: closeSheet in main.ts plays this out, then closes the dialog. */
+.filter-sheet.closing {
+  animation: sheet-fall var(--motion-out) var(--ease-lift) forwards;
+}
+
+.filter-sheet.closing::backdrop {
+  animation: undim var(--motion-out) var(--ease-lift) forwards;
+}
+
+@keyframes sheet-rise {
+  from { transform: translateY(100%); }
+}
+
+@keyframes sheet-fall {
+  to { transform: translateY(100%); }
+}
+
+@keyframes panel-in {
+  from { transform: translateX(100%); }
+}
+
+@keyframes panel-out {
+  to { transform: translateX(100%); }
+}
+
+@keyframes dim {
+  from { opacity: 0; }
+}
+
+@keyframes undim {
+  to { opacity: 0; }
 }
 
 /* Landscape: a panel down the right edge. The sheet of music makes room, so the prompt
@@ -1126,12 +1174,21 @@ button {
     border-left: var(--rule-heavy) solid var(--ink);
   }
 
+  .filter-sheet[open] {
+    animation-name: panel-in;
+  }
+
+  .filter-sheet.closing {
+    animation-name: panel-out;
+  }
+
   .filter-sheet::backdrop {
     background: transparent;
   }
 
-  /* The panel covers this much of the page, less the margin beside a centered .app. */
-  .app:has(~ .filter-sheet[open]) .sheet {
+  /* The panel covers this much of the page, less the margin beside a centered .app. The
+     sheet of music makes room at once, on the tap: only the panel moves, never the prompt. */
+  .app:has(~ .filter-sheet[open]:not(.closing)) .sheet {
     margin-right: max(0px, var(--panel) - max(0px, (100vw - var(--page)) / 2));
   }
 }
