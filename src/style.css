@@ -144,9 +144,7 @@ button {
 
 /* Typed labels: capitals, lightly spaced, like an index card. */
 .kind,
-.per-row-label,
-.pool-size,
-.note {
+.per-row-label {
   font-family: var(--font-type);
   font-size: 13px;
   font-weight: 400;
@@ -1158,10 +1156,6 @@ button {
   font-weight: 700;
 }
 
-.pool-size {
-  margin: 0;
-}
-
 /* Opens or folds every group: typed, underlined like a link, at the far end of the head.
    Its margins keep the full tap height without making the head taller. */
 .expand-all {
@@ -1252,22 +1246,6 @@ button {
 
 .fold[aria-expanded="true"] .icon {
   transform: rotate(180deg);
-}
-
-/* Under the heading: its note, and what a folded group has chosen when only some is. */
-.group .note,
-.group .summary {
-  margin: calc(var(--space-2) * -1) 0 var(--space-2);
-}
-
-.group .note + .summary {
-  margin-top: 0;
-}
-
-.summary {
-  font-size: 15px;
-  line-height: 20px;
-  color: var(--ink-muted);
 }
 
 /* Two even columns, or fewer where the longest label needs more room. */

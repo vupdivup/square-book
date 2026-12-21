@@ -1,7 +1,7 @@
 import "./style.css";
 import { icon, MODE_ICONS } from "./icons";
 import {
-  filterCount, filterLocked, filterState, filterSummary, keysFilter, MODES, modeById, NOTATION_CHOICES, toggleFilter,
+  filterCount, filterLocked, filterState, keysFilter, MODES, modeById, NOTATION_CHOICES, toggleFilter,
   type Chip, type Choice, type Filter, type Prompt,
 } from "./modes";
 import { ShuffleBag } from "./random";
@@ -22,7 +22,6 @@ const els = {
   sheet: $<HTMLDialogElement>("filter-sheet"),
   sheetTitle: $<HTMLElement>("filter-sheet-title"),
   sheetBody: $<HTMLElement>("filter-sheet-body"),
-  poolSize: $<HTMLElement>("pool-size"),
   expandAll: $<HTMLButtonElement>("expand-all"),
 };
 
@@ -247,22 +246,19 @@ const folds = (f: Filter) => f.options.length > 1;
 
 /** A filter as a heading, over a check box for each of its options if it has several. */
 function filterGroup(f: Filter, i: number): string {
-  const note = f.note ? `<p class="note">${esc(f.note)}</p>` : "";
   if (!folds(f)) {
     return `
     <div class="group ${f.setting}" role="group" aria-label="${esc(f.label)}">
-      <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}</div>${note}
+      <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}</div>
     </div>`;
   }
   const open = expanded.has(groupId(f));
   const chars = longestLabel([f]);
   const id = `options-${i}`;
-  const summary = open ? "" : filterSummary(settings, f);
   return `
     <div class="group ${f.setting}" role="group" aria-label="${esc(f.label)}">
       <div class="group-head">${checkBox(f, "filter", `data-filter="${i}"`)}<button type="button" class="fold"
-        data-expand="${i}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(f.label)} options">${icon("caretDown")}</button></div>${note}${
-        summary ? `<p class="summary">${esc(summary)}</p>` : ""}
+        data-expand="${i}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(f.label)} options">${icon("caretDown")}</button></div>
       <div class="options${chars > WIDE_LABEL ? " wide" : ""}" id="${id}" style="--chars:${chars}"${open ? "" : " hidden"}>${f.options
         .map((o, j) => checkBox({ ...f, label: o.label, options: [o] }, "filter", `data-filter="${i}" data-option="${j}"`))
         .join("")}</div>
@@ -278,7 +274,7 @@ function setAllExpanded(open: boolean): void {
 }
 
 /** A filter with no options of its own to list: in the sheet, it shares a group with its neighbors. */
-const standsAlone = (f: Filter) => f.options.length === 1 && !f.note;
+const standsAlone = (f: Filter) => f.options.length === 1;
 
 /** Filters that are only a check box each, side by side in one group, in the columns of the options. */
 function filterRow(filters: [Filter, number][], label: string): string {
@@ -327,13 +323,11 @@ function renderSheet(): void {
   const mode = modeById(settings.mode);
   const filters = sheetFilters();
   const last = filters.length - 1;
-  const n = mode.pool(settings).length;
   // Redrawing replaces the buttons: keep the keyboard's place.
   const focused = document.activeElement as HTMLElement | null;
   const { filter, option, choice, expand } = (els.sheetBody.contains(focused) && focused?.dataset) || {};
 
   els.sheetTitle.textContent = mode.label;
-  els.poolSize.textContent = n === 0 ? "Nothing to draw" : n === 1 ? "1 prompt" : `${n} prompts`;
   // Only worth a button when there is more than one group to open.
   const foldable = filters.filter(folds);
   const allOpen = foldable.every((f) => expanded.has(groupId(f)));
