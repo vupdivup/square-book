@@ -74,7 +74,6 @@ export const KEYS_FILTER: Filter = {
   setting: "keys",
   label: "Keys",
   options: PITCH_LABELS.map((label, value) => ({ value, label })),
-  note: "In every mode",
 };
 
 /** KEYS_FILTER with its labels in the chosen note names, so "B" means the same as in the prompts. */
@@ -376,6 +375,15 @@ export function filterCount(s: Settings, f: Filter): number {
 export function filterState(s: Settings, f: Filter): FilterState {
   const n = filterCount(s, f);
   return n === 0 ? "off" : n === f.options.length ? "on" : "mixed";
+}
+
+/** What a filter has chosen when only some of it is, as the shorter list: "Sus4", or "All but Sus2". */
+export function filterSummary(s: Settings, f: Filter): string {
+  if (filterState(s, f) !== "mixed") return "";
+  const selected = selectedValues(s, f);
+  const on = f.options.filter((o) => selected.includes(o.value)).map((o) => o.label);
+  const off = f.options.filter((o) => !selected.includes(o.value)).map((o) => o.label);
+  return on.length <= off.length ? on.join(", ") : `All but ${off.join(", ")}`;
 }
 
 /** The settings after tapping a filter: "on" clears its options, "off" or "mixed" selects them all. */

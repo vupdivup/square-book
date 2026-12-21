@@ -1144,9 +1144,9 @@ button {
 
 .filter-sheet-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
   padding: var(--space-4) var(--edge-right) var(--space-3) var(--edge-left);
   border-bottom: var(--rule-light) solid var(--rule);
 }
@@ -1160,6 +1160,24 @@ button {
 
 .pool-size {
   margin: 0;
+}
+
+/* Opens or folds every group: typed, underlined like a link, at the far end of the head.
+   Its margins keep the full tap height without making the head taller. */
+.expand-all {
+  margin: calc((16px - var(--space-12)) / 2) 0 calc((16px - var(--space-12)) / 2) auto;
+  min-height: var(--space-12);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-type);
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .filter-sheet-body {
@@ -1208,8 +1226,48 @@ button {
   font-weight: 700;
 }
 
+/* The heading's box and word turn the whole group on or off; the rest of the row, to the
+   caret at its end, opens it. */
 .group-head .filter {
+  flex: 0 1 auto;
+}
+
+.fold {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: var(--space-12);
+  min-width: var(--space-12);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.fold .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.fold[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+/* Under the heading: its note, and what a folded group has chosen when only some is. */
+.group .note,
+.group .summary {
+  margin: calc(var(--space-2) * -1) 0 var(--space-2);
+}
+
+.group .note + .summary {
+  margin-top: 0;
+}
+
+.summary {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-muted);
 }
 
 /* Two even columns, or fewer where the longest label needs more room. */
@@ -1225,6 +1283,11 @@ button {
     minmax(min(100%, max(var(--label) * 1ch + var(--box), var(--even))), 1fr)
   );
   column-gap: var(--gap);
+}
+
+/* A folded group. */
+.options[hidden] {
+  display: none;
 }
 
 .group.keys .options {
