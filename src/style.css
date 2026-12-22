@@ -1104,16 +1104,11 @@ button {
   to { opacity: 0; }
 }
 
-/* Landscape: a panel down the right edge. The sheet of music makes room, so the prompt
-   stays in view and shows each change. */
+/* Landscape: a panel down the right edge, laid over the dimmed page like the portrait sheet. */
 @media (orientation: landscape) and (min-width: 640px) {
-  :root {
-    --panel: clamp(320px, 38vw, 420px);
-  }
-
   .filter-sheet {
     inset: 0 0 0 auto;
-    width: var(--panel);
+    width: clamp(320px, 38vw, 420px);
     height: 100%;
     max-height: none;
     margin: 0;
@@ -1127,16 +1122,6 @@ button {
 
   .filter-sheet.closing {
     animation-name: panel-out;
-  }
-
-  .filter-sheet::backdrop {
-    background: transparent;
-  }
-
-  /* The panel covers this much of the page, less the margin beside a centered .app. The
-     sheet of music makes room at once, on the tap: only the panel moves, never the prompt. */
-  .app:has(~ .filter-sheet[open]:not(.closing)) .sheet {
-    margin-right: max(0px, var(--panel) - max(0px, (100vw - var(--page)) / 2));
   }
 }
 

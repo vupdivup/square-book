@@ -436,10 +436,8 @@ function openSheet(): void {
   renderSheet();
   els.sheetBody.scrollTop = 0;
   els.sheet.showModal();
-  fitRow(); // Beside the sheet, the prompt has less width.
 }
 els.openSheet.addEventListener("click", openSheet);
-els.sheet.addEventListener("close", fitRow);
 
 els.expandAll.addEventListener("click", () => {
   setAllExpanded(els.expandAll.getAttribute("aria-expanded") !== "true");
@@ -452,7 +450,6 @@ function closeSheet(): void {
   const sheet = els.sheet;
   if (!sheet.open || sheet.classList.contains("closing")) return;
   sheet.classList.add("closing");
-  fitRow(); // In landscape the sheet of music takes its width back at once.
   const done = () => {
     sheet.classList.remove("closing");
     sheet.close();
@@ -520,7 +517,7 @@ document.addEventListener("keydown", (e) => {
 
 // ---- Screen wake lock (keeps the screen on while practising) ----
 
-// Always on: the app is read at the piano, hands busy, so the screen must not sleep.
+// Always on: the app is read mid-practice, hands busy, so the screen must not sleep.
 
 let wakeLock: WakeLockSentinel | null = null;
 
