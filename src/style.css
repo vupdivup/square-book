@@ -1303,11 +1303,16 @@ button {
   font-weight: 700;
 }
 
-/* The hairline that parts the groups is the only rule: no track line under the options. */
+/* Each bar's own track line sets the choices apart, so no hairline parts them. */
+.choice + .choice {
+  border-top: 0;
+}
+
+/* As wide as its options, like Per row, so the track line doesn't read as a separator. */
 .choice .segmented {
   display: flex;
   flex-wrap: wrap;
-  border-bottom: 0;
+  width: fit-content;
 }
 
 /* The sheet's size, not the footer's: portrait tablets enlarge only the footer's Per row. */
