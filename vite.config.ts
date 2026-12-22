@@ -32,7 +32,7 @@ export default defineConfig({
       manifest: {
         name: "The Square Book",
         short_name: "Square Book",
-        description: "Randomized piano practice: keys, scales, chords, progressions and solfege.",
+        description: "Randomized music practice: keys, scales, chords, progressions and solfege.",
         theme_color: "#1d1b17",
         background_color: "#1d1b17",
         display: "standalone",

@@ -520,7 +520,7 @@ document.addEventListener("keydown", (e) => {
 
 // ---- Screen wake lock (keeps the screen on while practising) ----
 
-// Always on: the app is read at the piano, hands busy, so the screen must not sleep.
+// Always on: the app is read mid-practice, hands busy, so the screen must not sleep.
 
 let wakeLock: WakeLockSentinel | null = null;
 

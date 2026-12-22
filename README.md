@@ -1,6 +1,6 @@
 # The Square Book
 
-Randomized piano practice prompts: keys, scales, chords, progressions and solfege. Open it on a phone or tablet at the piano, tap for a prompt, and play it.
+Randomized music practice prompts: keys, scales, chords, progressions and solfege. Open it on a phone or tablet on your music stand, tap for a prompt, and play it.
 
 **[Open the app](https://vupdivup.github.io/square-book/)**
 
